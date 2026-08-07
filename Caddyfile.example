@@ -1,12 +1,13 @@
-# Copie para "Caddyfile" e ajuste o domínio antes de usar.
-# Caddy emite/renova o certificado HTTPS automaticamente para o domínio configurado.
+# Copie para "Caddyfile" (sem extensão) na raiz do projeto.
+# {$DOMAIN} vem da variável de ambiente DOMAIN definida no .env / docker-compose.
+# Caddy emite/renova o certificado HTTPS automaticamente para esse domínio.
 #
 # Atenção: TripService e ExpenseService compartilham o prefixo /api/trips/{id}/*.
 # Por isso as rotas mais específicas do ExpenseService precisam vir ANTES da
 # rota genérica /api/trips* do TripService (blocos "handle" são avaliados em ordem
 # e são mutuamente exclusivos — o primeiro que casar "ganha").
 
-seu-dominio.com.br {
+{$DOMAIN} {
 	@expenseRoutes path /api/expenses/* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
 	handle @expenseRoutes {
 		reverse_proxy expense-service:8080

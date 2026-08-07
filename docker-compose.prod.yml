@@ -1,5 +1,6 @@
 # Deploy de produção — todos os containers na mesma EC2 (Ubuntu).
 # Uso: copie ".env.example" para ".env", preencha os valores e rode:
+#   docker compose -f docker-compose.prod.yml config   (valida antes de subir)
 #   docker compose -f docker-compose.prod.yml up -d --build
 
 services:
@@ -7,14 +8,15 @@ services:
     image: caddy:2-alpine
     container_name: zerinho-caddy
     restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddyfile
+      - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
       - caddy_config:/config
-    command: caddy run --config /etc/caddyfile --adapter caddyfile
     depends_on:
       - frontend
       - auth-service
@@ -35,7 +37,7 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     container_name: zerinho-postgres
     restart: unless-stopped
     environment:
@@ -64,6 +66,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    # Sem "ports": 5672/15672 não ficam expostos à internet, só na rede interna do Docker.
 
   auth-service:
     build:
@@ -73,16 +76,16 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__AuthDatabase: ${CONNECTIONSTRINGS__AUTHDATABASE}
-      Jwt__SigningKey: ${JWT__SIGNINGKEY}
-      Jwt__Issuer: ${JWT__ISSUER}
-      Jwt__Audience: ${JWT__AUDIENCE}
+      ConnectionStrings__AuthDatabase: ${AUTH_DB_CONNECTION}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
       RabbitMq__HostName: rabbitmq
-      RabbitMq__Port: ${RABBITMQ__PORT}
-      RabbitMq__UserName: ${RABBITMQ__USERNAME}
-      RabbitMq__Password: ${RABBITMQ__PASSWORD}
-      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
-      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      RabbitMq__ExchangeName: apprateio.events
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
     depends_on:
       postgres:
         condition: service_healthy
@@ -97,16 +100,16 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__UserDatabase: ${CONNECTIONSTRINGS__USERDATABASE}
-      Jwt__SigningKey: ${JWT__SIGNINGKEY}
-      Jwt__Issuer: ${JWT__ISSUER}
-      Jwt__Audience: ${JWT__AUDIENCE}
+      ConnectionStrings__UserDatabase: ${USER_DB_CONNECTION}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
       RabbitMq__HostName: rabbitmq
-      RabbitMq__Port: ${RABBITMQ__PORT}
-      RabbitMq__UserName: ${RABBITMQ__USERNAME}
-      RabbitMq__Password: ${RABBITMQ__PASSWORD}
-      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
-      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      RabbitMq__ExchangeName: apprateio.events
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
     depends_on:
       postgres:
         condition: service_healthy
@@ -121,16 +124,16 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__TripDatabase: ${CONNECTIONSTRINGS__TRIPDATABASE}
-      Jwt__SigningKey: ${JWT__SIGNINGKEY}
-      Jwt__Issuer: ${JWT__ISSUER}
-      Jwt__Audience: ${JWT__AUDIENCE}
+      ConnectionStrings__TripDatabase: ${TRIP_DB_CONNECTION}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
       RabbitMq__HostName: rabbitmq
-      RabbitMq__Port: ${RABBITMQ__PORT}
-      RabbitMq__UserName: ${RABBITMQ__USERNAME}
-      RabbitMq__Password: ${RABBITMQ__PASSWORD}
-      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
-      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      RabbitMq__ExchangeName: apprateio.events
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
     depends_on:
       postgres:
         condition: service_healthy
@@ -145,18 +148,22 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__ExpenseDatabase: ${CONNECTIONSTRINGS__EXPENSEDATABASE}
-      Jwt__SigningKey: ${JWT__SIGNINGKEY}
-      Jwt__Issuer: ${JWT__ISSUER}
-      Jwt__Audience: ${JWT__AUDIENCE}
-      TripService__BaseUrl: ${TRIPSERVICE__BASEURL}
-      FileStorage__PublicBaseUrl: ${FILESTORAGE__PUBLICBASEURL}
-      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+      ConnectionStrings__ExpenseDatabase: ${EXPENSE_DB_CONNECTION}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      # Chamada interna ao TripService — nome resolvido pelo DNS interno do Docker,
+      # nunca "localhost" (ver Etapa 17 do guia: dentro do container não existe localhost do host).
+      TripService__BaseUrl: http://trip-service:8080
+      FileStorage__PublicBaseUrl: ${EXPENSE_PUBLIC_BASE_URL}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
     volumes:
       - expense_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
+      trip-service:
+        condition: service_started
 
   notification-service:
     build:
@@ -166,19 +173,21 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Sem ConnectionStrings aqui: este serviço não tem banco de dados,
+      # só consome RabbitMQ e envia e-mail via SMTP.
       RabbitMq__HostName: rabbitmq
-      RabbitMq__Port: ${RABBITMQ__PORT}
-      RabbitMq__UserName: ${RABBITMQ__USERNAME}
-      RabbitMq__Password: ${RABBITMQ__PASSWORD}
-      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
-      Smtp__Host: ${SMTP__HOST}
-      Smtp__Port: ${SMTP__PORT}
-      Smtp__EnableSsl: ${SMTP__ENABLESSL}
-      Smtp__UserName: ${SMTP__USERNAME}
-      Smtp__Password: ${SMTP__PASSWORD}
-      Smtp__FromAddress: ${SMTP__FROMADDRESS}
-      Smtp__FromName: ${SMTP__FROMNAME}
-      Smtp__FrontendBaseUrl: ${SMTP__FRONTENDBASEURL}
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      RabbitMq__ExchangeName: apprateio.events
+      Smtp__Host: ${SMTP_HOST}
+      Smtp__Port: ${SMTP_PORT}
+      Smtp__EnableSsl: "true"
+      Smtp__UserName: ${SMTP_USERNAME}
+      Smtp__Password: ${SMTP_PASSWORD}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS}
+      Smtp__FromName: Zerinho
+      Smtp__FrontendBaseUrl: https://${DOMAIN}
     depends_on:
       rabbitmq:
         condition: service_healthy
