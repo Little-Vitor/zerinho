@@ -1,0 +1,18 @@
+import { userApiClient } from "../../../shared/api/axiosInstance";
+import type { UserProfile } from "../../../types/user";
+
+export async function getUsersByIds(ids: string[]): Promise<UserProfile[]> {
+  if (ids.length === 0) return [];
+  const { data } = await userApiClient.get<UserProfile[]>("/users", {
+    params: { ids: ids.join(",") },
+  });
+  return data;
+}
+
+export async function getUsersByEmails(emails: string[]): Promise<UserProfile[]> {
+  if (emails.length === 0) return [];
+  const { data } = await userApiClient.get<UserProfile[]>("/users/by-emails", {
+    params: { emails: emails.join(",") },
+  });
+  return data;
+}

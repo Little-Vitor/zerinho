@@ -1,0 +1,40 @@
+# Copie para "Caddyfile" e ajuste o domínio antes de usar.
+# Caddy emite/renova o certificado HTTPS automaticamente para o domínio configurado.
+#
+# Atenção: TripService e ExpenseService compartilham o prefixo /api/trips/{id}/*.
+# Por isso as rotas mais específicas do ExpenseService precisam vir ANTES da
+# rota genérica /api/trips* do TripService (blocos "handle" são avaliados em ordem
+# e são mutuamente exclusivos — o primeiro que casar "ganha").
+
+seu-dominio.com.br {
+	@expenseRoutes path /api/expenses/* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
+	handle @expenseRoutes {
+		reverse_proxy expense-service:8080
+	}
+
+	handle /api/trips* {
+		reverse_proxy trip-service:8080
+	}
+
+	handle /api/notifications* {
+		reverse_proxy trip-service:8080
+	}
+
+	handle /api/auth/* {
+		reverse_proxy auth-service:8080
+	}
+
+	handle /api/users/* {
+		reverse_proxy user-service:8080
+	}
+
+	# Comprovantes de despesa enviados pelo ExpenseService
+	handle /uploads/* {
+		reverse_proxy expense-service:8080
+	}
+
+	# Tudo o que não é API cai no frontend (build estático servido pelo nginx)
+	handle {
+		reverse_proxy frontend:80
+	}
+}

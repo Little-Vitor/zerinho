@@ -1,0 +1,158 @@
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  AppBar,
+  Box,
+  Card,
+  CardContent,
+  CircularProgress,
+  Container,
+  Grid,
+  IconButton,
+  Stack,
+  Toolbar,
+  Typography,
+} from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { PieChart } from "@mui/x-charts/PieChart";
+import { useTrip } from "../../trips/hooks/useTripsQueries";
+import { useTripDashboard } from "../hooks/useExpensesQueries";
+import { formatDateOnly } from "../../../shared/utils/formatDate";
+import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
+import { useUserNames } from "../../users/hooks/useUserNames";
+
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(amount);
+}
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          {value}
+        </Typography>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function DashboardPage() {
+  const { tripId } = useParams<{ tripId: string }>();
+  const navigate = useNavigate();
+  const { data: trip } = useTrip(tripId);
+  const { data: dashboard, isLoading } = useTripDashboard(tripId ?? "");
+  const { getName } = useUserNames(dashboard?.rankingByPaid.map((p) => p.userId) ?? []);
+
+  if (!tripId || !trip) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  const currency = trip.currency;
+
+  return (
+    <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+      <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: "divider" }}>
+        <Toolbar>
+          <IconButton edge="start" onClick={() => navigate(`/trips/${tripId}`)} sx={{ mr: 1 }}>
+            <ArrowBackIcon />
+          </IconButton>
+          <Typography variant="h6" sx={{ fontWeight: 700, flexGrow: 1 }}>
+            Dashboard — {trip.name}
+          </Typography>
+          <ThemeToggleButton />
+        </Toolbar>
+      </AppBar>
+
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        {isLoading && (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+            <CircularProgress />
+          </Box>
+        )}
+
+        {dashboard && (
+          <Stack spacing={3}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 6 }}>
+                <StatCard label="Total gasto" value={formatCurrency(dashboard.totalAmount, currency)} />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <StatCard label="Média por participante" value={formatCurrency(dashboard.averagePerParticipant, currency)} />
+              </Grid>
+            </Grid>
+
+            <Card variant="outlined">
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                  Gastos por categoria
+                </Typography>
+                {dashboard.totalByCategory.length > 0 ? (
+                  <PieChart
+                    height={260}
+                    series={[
+                      {
+                        data: dashboard.totalByCategory.map((c) => ({
+                          id: c.categoryId,
+                          label: c.categoryName,
+                          value: c.total,
+                        })),
+                        innerRadius: 40,
+                      },
+                    ]}
+                  />
+                ) : (
+                  <Typography color="text.secondary">Nenhuma despesa registrada ainda.</Typography>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card variant="outlined">
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                  Gastos por dia
+                </Typography>
+                {dashboard.dailyTotals.length > 0 ? (
+                  <BarChart
+                    height={260}
+                    xAxis={[{ data: dashboard.dailyTotals.map((d) => formatDateOnly(d.date)), scaleType: "band" }]}
+                    series={[{ data: dashboard.dailyTotals.map((d) => d.total), label: "Gastos" }]}
+                  />
+                ) : (
+                  <Typography color="text.secondary">Nenhuma despesa registrada ainda.</Typography>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card variant="outlined">
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                  Ranking de quem mais pagou
+                </Typography>
+                <Stack spacing={1}>
+                  {dashboard.rankingByPaid.map((p, index) => (
+                    <Stack key={p.userId} direction="row" sx={{ justifyContent: "space-between" }}>
+                      <Typography variant="body2">
+                        {index + 1}º — {getName(p.userId)}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {formatCurrency(p.totalPaid, currency)}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          </Stack>
+        )}
+      </Container>
+    </Box>
+  );
+}

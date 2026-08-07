@@ -1,0 +1,191 @@
+# Deploy de produção — todos os containers na mesma EC2 (Ubuntu).
+# Uso: copie ".env.example" para ".env", preencha os valores e rode:
+#   docker compose -f docker-compose.prod.yml up -d --build
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: zerinho-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    command: caddy run --config /etc/caddyfile --adapter caddyfile
+    depends_on:
+      - frontend
+      - auth-service
+      - user-service
+      - trip-service
+      - expense-service
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_AUTH_API_BASE_URL: ${VITE_AUTH_API_BASE_URL}
+        VITE_TRIP_API_BASE_URL: ${VITE_TRIP_API_BASE_URL}
+        VITE_USER_API_BASE_URL: ${VITE_USER_API_BASE_URL}
+        VITE_EXPENSE_API_BASE_URL: ${VITE_EXPENSE_API_BASE_URL}
+    container_name: zerinho-frontend
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: zerinho-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: zerinho-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: backend/services/AuthService/src/AuthService.Api/Dockerfile
+    container_name: zerinho-auth-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__AuthDatabase: ${CONNECTIONSTRINGS__AUTHDATABASE}
+      Jwt__SigningKey: ${JWT__SIGNINGKEY}
+      Jwt__Issuer: ${JWT__ISSUER}
+      Jwt__Audience: ${JWT__AUDIENCE}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: ${RABBITMQ__PORT}
+      RabbitMq__UserName: ${RABBITMQ__USERNAME}
+      RabbitMq__Password: ${RABBITMQ__PASSWORD}
+      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
+      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: .
+      dockerfile: backend/services/UserService/src/UserService.Api/Dockerfile
+    container_name: zerinho-user-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__UserDatabase: ${CONNECTIONSTRINGS__USERDATABASE}
+      Jwt__SigningKey: ${JWT__SIGNINGKEY}
+      Jwt__Issuer: ${JWT__ISSUER}
+      Jwt__Audience: ${JWT__AUDIENCE}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: ${RABBITMQ__PORT}
+      RabbitMq__UserName: ${RABBITMQ__USERNAME}
+      RabbitMq__Password: ${RABBITMQ__PASSWORD}
+      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
+      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  trip-service:
+    build:
+      context: .
+      dockerfile: backend/services/TripService/src/TripService.Api/Dockerfile
+    container_name: zerinho-trip-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__TripDatabase: ${CONNECTIONSTRINGS__TRIPDATABASE}
+      Jwt__SigningKey: ${JWT__SIGNINGKEY}
+      Jwt__Issuer: ${JWT__ISSUER}
+      Jwt__Audience: ${JWT__AUDIENCE}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: ${RABBITMQ__PORT}
+      RabbitMq__UserName: ${RABBITMQ__USERNAME}
+      RabbitMq__Password: ${RABBITMQ__PASSWORD}
+      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
+      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  expense-service:
+    build:
+      context: .
+      dockerfile: backend/services/ExpenseService/src/ExpenseService.Api/Dockerfile
+    container_name: zerinho-expense-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__ExpenseDatabase: ${CONNECTIONSTRINGS__EXPENSEDATABASE}
+      Jwt__SigningKey: ${JWT__SIGNINGKEY}
+      Jwt__Issuer: ${JWT__ISSUER}
+      Jwt__Audience: ${JWT__AUDIENCE}
+      TripService__BaseUrl: ${TRIPSERVICE__BASEURL}
+      FileStorage__PublicBaseUrl: ${FILESTORAGE__PUBLICBASEURL}
+      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0}
+    volumes:
+      - expense_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: backend/services/NotificationService/src/NotificationService.Api/Dockerfile
+    container_name: zerinho-notification-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: ${RABBITMQ__PORT}
+      RabbitMq__UserName: ${RABBITMQ__USERNAME}
+      RabbitMq__Password: ${RABBITMQ__PASSWORD}
+      RabbitMq__ExchangeName: ${RABBITMQ__EXCHANGENAME}
+      Smtp__Host: ${SMTP__HOST}
+      Smtp__Port: ${SMTP__PORT}
+      Smtp__EnableSsl: ${SMTP__ENABLESSL}
+      Smtp__UserName: ${SMTP__USERNAME}
+      Smtp__Password: ${SMTP__PASSWORD}
+      Smtp__FromAddress: ${SMTP__FROMADDRESS}
+      Smtp__FromName: ${SMTP__FROMNAME}
+      Smtp__FrontendBaseUrl: ${SMTP__FRONTENDBASEURL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  expense_uploads:
+  caddy_data:
+  caddy_config:

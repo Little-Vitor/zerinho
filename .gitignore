@@ -1,0 +1,33 @@
+# .NET
+backend/**/bin/
+backend/**/obj/
+*.user
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Env
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.local
+backend/**/appsettings.Development.json
+backend/**/appsettings.Production.json
+backend/**/secrets.json
+
+# Uploads locais (comprovantes de despesa)
+backend/**/uploads/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

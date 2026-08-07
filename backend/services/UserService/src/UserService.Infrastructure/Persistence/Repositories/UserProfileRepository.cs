@@ -1,0 +1,41 @@
+using Microsoft.EntityFrameworkCore;
+using UserService.Domain.Entities;
+using UserService.Domain.Services;
+
+namespace UserService.Infrastructure.Persistence.Repositories;
+
+public class UserProfileRepository : IUserProfileRepository
+{
+    private readonly UserDbContext _context;
+
+    public UserProfileRepository(UserDbContext context)
+    {
+        _context = context;
+    }
+
+    public Task<UserProfile?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        _context.UserProfiles.FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public Task<List<UserProfile>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        _context.UserProfiles.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+
+    public Task<UserProfile?> GetByEmailAsync(string email, CancellationToken ct = default) =>
+        _context.UserProfiles.FirstOrDefaultAsync(p => p.Email.ToLower() == email.Trim().ToLowerInvariant(), ct);
+
+    public Task<List<UserProfile>> GetByEmailsAsync(IReadOnlyCollection<string> emails, CancellationToken ct = default)
+    {
+        var normalized = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
+        return _context.UserProfiles.Where(p => normalized.Contains(p.Email.ToLower())).ToListAsync(ct);
+    }
+
+    public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) =>
+        _context.UserProfiles.AnyAsync(p => p.Id == id, ct);
+
+    public Task AddAsync(UserProfile profile, CancellationToken ct = default) =>
+        _context.UserProfiles.AddAsync(profile, ct).AsTask();
+
+    public void Update(UserProfile profile) => _context.UserProfiles.Update(profile);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) =>
+        _context.SaveChangesAsync(ct);
+}
