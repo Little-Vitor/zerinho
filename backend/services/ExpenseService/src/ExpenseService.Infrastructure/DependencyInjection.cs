@@ -15,7 +15,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<ExpenseDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("ExpenseDatabase")));
+            options.UseNpgsql(
+                configuration.GetConnectionString("ExpenseDatabase"),
+                npgsqlOptions => npgsqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", "expenses")));
 
         services.Configure<TripServiceOptions>(configuration.GetSection(TripServiceOptions.SectionName));
 

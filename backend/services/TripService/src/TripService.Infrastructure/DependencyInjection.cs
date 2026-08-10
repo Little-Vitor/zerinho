@@ -17,7 +17,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<TripDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("TripDatabase")));
+            options.UseNpgsql(
+                configuration.GetConnectionString("TripDatabase"),
+                npgsqlOptions => npgsqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", "trips")));
 
         services.Configure<RabbitMqOptions>(configuration.GetSection(RabbitMqOptions.SectionName));
         services.Configure<UserServiceOptions>(configuration.GetSection(UserServiceOptions.SectionName));
