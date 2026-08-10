@@ -1,6 +1,14 @@
 # Copie para "Caddyfile" (sem extensão) na raiz do projeto.
 # {$DOMAIN} vem da variável de ambiente DOMAIN definida no .env / docker-compose.
-# Caddy emite/renova o certificado HTTPS automaticamente para esse domínio.
+#
+# Enquanto DOMAIN for um IP puro (sem domínio real apontando pra ele), use
+# "http://{$DOMAIN}" como abaixo — isso desliga o HTTPS automático do Caddy.
+# Sem isso, o Caddy redireciona toda chamada para https://SEU_IP, que não tem
+# certificado válido e a conexão falha (é exatamente esse o bug que quebrava
+# o login: a API respondia 308 redirect para https, que não conectava).
+#
+# Quando você tiver um domínio real apontando pra EC2, troque para só
+# "{$DOMAIN}" (sem "http://") — o Caddy volta a emitir HTTPS automático.
 #
 # Atenção 1: TripService e ExpenseService compartilham o prefixo /api/trips/{id}/*.
 # Por isso as rotas mais específicas do ExpenseService precisam vir ANTES da
@@ -13,7 +21,7 @@
 # viagens (GET /api/trips). Com "/*" essa chamada cai no fallback do frontend
 # (recebe o index.html de volta) em vez de chegar no serviço certo.
 
-{$DOMAIN} {
+http://{$DOMAIN} {
 	@expenseRoutes path /api/expenses* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
 	handle @expenseRoutes {
 		reverse_proxy expense-service:8080
