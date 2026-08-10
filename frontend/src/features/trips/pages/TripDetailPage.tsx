@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
@@ -31,8 +31,10 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import PieChartIcon from "@mui/icons-material/PieChart";
 import BarChartIcon from "@mui/icons-material/BarChart";
+import ImageIcon from "@mui/icons-material/Image";
+import EditIcon from "@mui/icons-material/Edit";
 import { useAuth } from "../../auth/hooks/AuthContext";
-import { useDeleteTrip, useRemoveParticipant, useTrip } from "../hooks/useTripsQueries";
+import { useDeleteTrip, useRemoveParticipant, useTrip, useUploadTripImage } from "../hooks/useTripsQueries";
 import { InviteParticipantDialog } from "../components/InviteParticipantDialog";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
@@ -83,8 +85,17 @@ export function TripDetailPage() {
   const { data: trip, isLoading } = useTrip(tripId);
   const removeParticipant = useRemoveParticipant(tripId ?? "");
   const deleteTrip = useDeleteTrip();
+  const uploadImage = useUploadTripImage(tripId ?? "");
   const [inviteOpen, setInviteOpen] = useState(false);
   const { getName } = useUserNames(trip?.participants.map((p) => p.userId) ?? []);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    uploadImage.mutate(file);
+    event.target.value = "";
+  };
 
   if (isLoading) {
     return (
@@ -152,13 +163,52 @@ export function TripDetailPage() {
 
       <Container maxWidth="sm" sx={{ py: 4 }}>
         <Stack spacing={3}>
-          {trip.coverImageUrl && (
-            <Box
-              component="img"
-              src={trip.coverImageUrl}
-              alt={trip.name}
-              sx={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 2 }}
-            />
+          {(trip.coverImageUrl || isAdmin) && (
+            <Box sx={{ position: "relative" }}>
+              {trip.coverImageUrl ? (
+                <Box
+                  component="img"
+                  src={trip.coverImageUrl}
+                  alt={trip.name}
+                  sx={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 2 }}
+                />
+              ) : (
+                isAdmin && (
+                  <Box
+                    sx={{
+                      width: "100%",
+                      height: 180,
+                      borderRadius: 2,
+                      bgcolor: "action.hover",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ImageIcon sx={{ fontSize: 40, color: "text.disabled" }} />
+                  </Box>
+                )
+              )}
+              {isAdmin && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<EditIcon />}
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={uploadImage.isPending}
+                  sx={{ position: "absolute", bottom: 8, right: 8 }}
+                >
+                  {uploadImage.isPending ? "Enviando..." : trip.coverImageUrl ? "Trocar imagem" : "Adicionar imagem"}
+                </Button>
+              )}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={handleImageChange}
+              />
+            </Box>
           )}
 
           {trip.description && <Typography color="text.secondary">{trip.description}</Typography>}
