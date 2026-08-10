@@ -32,7 +32,7 @@ export function NotificationsBell() {
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         <Box sx={{ minWidth: 320, maxWidth: 400, px: 2, py: 1 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-            Convites de viagem
+            Convites de evento
           </Typography>
 
           {isLoading && (

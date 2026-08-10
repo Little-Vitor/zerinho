@@ -19,6 +19,7 @@ public record TripSummaryDto(
     string Name,
     DateOnly? StartDate,
     DateOnly? EndDate,
+    string? CoverImageUrl,
     string Currency,
     bool Archived,
     int ParticipantCount);

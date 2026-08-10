@@ -97,7 +97,7 @@ export function TripDetailPage() {
   if (!trip) {
     return (
       <Container maxWidth="sm" sx={{ py: 4 }}>
-        <Alert severity="error">Viagem não encontrada.</Alert>
+        <Alert severity="error">Evento não encontrado.</Alert>
       </Container>
     );
   }
@@ -113,7 +113,7 @@ export function TripDetailPage() {
     {
       icon: <ReceiptLongIcon />,
       title: "Ver despesas",
-      description: "Veja todas as despesas da viagem",
+      description: "Veja todas as despesas do evento",
       onClick: () => navigate(`/trips/${tripId}/expenses`),
     },
     {
@@ -125,7 +125,7 @@ export function TripDetailPage() {
     {
       icon: <PieChartIcon />,
       title: "Dashboard",
-      description: "Resumo geral da viagem",
+      description: "Resumo geral do evento",
       onClick: () => navigate(`/trips/${tripId}/dashboard`),
     },
     {
@@ -152,6 +152,15 @@ export function TripDetailPage() {
 
       <Container maxWidth="sm" sx={{ py: 4 }}>
         <Stack spacing={3}>
+          {trip.coverImageUrl && (
+            <Box
+              component="img"
+              src={trip.coverImageUrl}
+              alt={trip.name}
+              sx={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 2 }}
+            />
+          )}
+
           {trip.description && <Typography color="text.secondary">{trip.description}</Typography>}
 
           <Box>
@@ -243,7 +252,7 @@ export function TripDetailPage() {
               disabled={deleteTrip.isPending}
               sx={{ py: 1.25 }}
             >
-              Excluir viagem
+              Excluir evento
             </Button>
           )}
         </Stack>

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
+  Avatar,
   Button,
   Dialog,
   DialogActions,
@@ -9,16 +10,23 @@ import {
   Stack,
   TextField,
 } from "@mui/material";
-import { useCreateTrip } from "../hooks/useTripsQueries";
+import ImageIcon from "@mui/icons-material/Image";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCreateTrip, tripsKeys } from "../hooks/useTripsQueries";
+import { uploadTripImage } from "../api/tripsApi";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 
 export function CreateTripDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const createTrip = useCreateTrip();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [currency, setCurrency] = useState("BRL");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const handleClose = () => {
     createTrip.reset();
@@ -27,7 +35,16 @@ export function CreateTripDialog({ open, onClose }: { open: boolean; onClose: ()
     setStartDate("");
     setEndDate("");
     setCurrency("BRL");
+    setImageFile(null);
+    setImagePreview(null);
     onClose();
+  };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -40,17 +57,47 @@ export function CreateTripDialog({ open, onClose }: { open: boolean; onClose: ()
         endDate: endDate || undefined,
         currency,
       },
-      { onSuccess: handleClose },
+      {
+        onSuccess: async (trip) => {
+          if (imageFile) {
+            try {
+              await uploadTripImage(trip.id, imageFile);
+              queryClient.invalidateQueries({ queryKey: tripsKeys.list });
+            } catch {
+              // A imagem falhou ao enviar, mas o evento já foi criado — o usuário pode
+              // tentar novamente depois na tela de detalhes.
+            }
+          }
+          handleClose();
+        },
+      },
     );
   };
 
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-      <DialogTitle>Nova viagem</DialogTitle>
+      <DialogTitle>Criar novo evento</DialogTitle>
       <form onSubmit={handleSubmit}>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {createTrip.isError && <Alert severity="error">{getErrorMessage(createTrip.error)}</Alert>}
+
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+              <Avatar variant="rounded" src={imagePreview ?? undefined} sx={{ width: 64, height: 64 }}>
+                <ImageIcon />
+              </Avatar>
+              <Button variant="outlined" onClick={() => fileInputRef.current?.click()}>
+                {imageFile ? "Trocar imagem" : "Adicionar imagem"}
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={handleImageChange}
+              />
+            </Stack>
+
             <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} required autoFocus fullWidth />
             <TextField
               label="Descrição"
@@ -84,7 +131,7 @@ export function CreateTripDialog({ open, onClose }: { open: boolean; onClose: ()
         <DialogActions>
           <Button onClick={handleClose}>Cancelar</Button>
           <Button type="submit" variant="contained" disabled={createTrip.isPending}>
-            {createTrip.isPending ? "Criando..." : "Criar viagem"}
+            {createTrip.isPending ? "Criando..." : "Criar evento"}
           </Button>
         </DialogActions>
       </form>

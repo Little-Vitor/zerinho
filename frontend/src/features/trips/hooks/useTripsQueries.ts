@@ -41,6 +41,17 @@ export function useUpdateTrip(tripId: string) {
   });
 }
 
+export function useUploadTripImage(tripId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => tripsApi.uploadTripImage(tripId, file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tripsKeys.detail(tripId) });
+      queryClient.invalidateQueries({ queryKey: tripsKeys.list });
+    },
+  });
+}
+
 export function useDeleteTrip() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -61,6 +61,16 @@ public class TripsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{tripId:guid}/image")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadImage(Guid tripId, IFormFile file, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        var result = await _mediator.Send(new UploadTripImageCommand(
+            User.GetUserId(), tripId, stream, file.FileName, file.ContentType, file.Length), ct);
+        return Ok(result);
+    }
+
     [HttpPost("{tripId:guid}/invitations")]
     public async Task<IActionResult> InviteParticipant(Guid tripId, [FromBody] InviteParticipantRequest request, CancellationToken ct)
     {

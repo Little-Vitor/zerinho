@@ -9,6 +9,7 @@ using TripService.Infrastructure.Messaging;
 using TripService.Infrastructure.Persistence;
 using TripService.Infrastructure.Persistence.Repositories;
 using TripService.Infrastructure.Security;
+using TripService.Infrastructure.Storage;
 
 namespace TripService.Infrastructure;
 
@@ -31,6 +32,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IInvitationTokenGenerator, InvitationTokenGenerator>();
         services.AddSingleton<IIntegrationEventPublisher, RabbitMqEventPublisher>();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
 
         services.AddHttpClient<IUserLookupService, UserLookupService>((sp, client) =>
         {

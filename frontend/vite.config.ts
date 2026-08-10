@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: "Zerinho",
         short_name: "Zerinho",
-        description: "Organize e divida despesas de viagens com seus amigos.",
+        description: "Organize e divida despesas de qualquer evento com seus amigos.",
         theme_color: "#2E7D6B",
         background_color: "#F7F8FA",
         display: "standalone",

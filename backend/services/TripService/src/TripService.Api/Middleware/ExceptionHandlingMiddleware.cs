@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using FluentValidation;
+using TripService.Application.Commands;
 using TripService.Application.Exceptions;
 
 namespace TripService.Api.Middleware;
@@ -41,6 +42,7 @@ public class ExceptionHandlingMiddleware
             InvalidInvitationException => (HttpStatusCode.BadRequest, exception.Message),
             AlreadyParticipantException => (HttpStatusCode.Conflict, exception.Message),
             NotificationNotFoundException => (HttpStatusCode.NotFound, exception.Message),
+            InvalidTripImageException => (HttpStatusCode.BadRequest, exception.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro inesperado."),
         };
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   AppBar,
+  Avatar,
   Box,
   Button,
   Card,
@@ -14,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import ImageIcon from "@mui/icons-material/Image";
 import { useNavigate } from "react-router-dom";
 import { useMyTrips } from "../hooks/useTripsQueries";
 import { CreateTripDialog } from "../components/CreateTripDialog";
@@ -51,10 +53,10 @@ export function TripsListPage() {
       <Container maxWidth="sm" sx={{ py: 4 }}>
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 3 }}>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            Minhas viagens
+            Meus eventos
           </Typography>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialogOpen(true)}>
-            Nova viagem
+            Criar novo evento
           </Button>
         </Stack>
 
@@ -66,7 +68,7 @@ export function TripsListPage() {
 
         {!isLoading && trips?.length === 0 && (
           <Typography color="text.secondary">
-            Você ainda não participa de nenhuma viagem. Crie a primeira!
+            Você ainda não participa de nenhum evento. Crie o primeiro!
           </Typography>
         )}
 
@@ -75,17 +77,22 @@ export function TripsListPage() {
             <Card key={trip.id} variant="outlined">
               <CardActionArea onClick={() => navigate(`/trips/${trip.id}`)}>
                 <CardContent>
-                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                    <Box>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                        {trip.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {trip.startDate ? formatDateOnly(trip.startDate) : "Sem data"}
-                        {" · "}
-                        {trip.participantCount} participante{trip.participantCount !== 1 ? "s" : ""}
-                      </Typography>
-                    </Box>
+                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }} spacing={2}>
+                    <Stack direction="row" spacing={2} sx={{ alignItems: "center", minWidth: 0 }}>
+                      <Avatar variant="rounded" src={trip.coverImageUrl ?? undefined} sx={{ width: 56, height: 56 }}>
+                        <ImageIcon />
+                      </Avatar>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                          {trip.name}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {trip.startDate ? formatDateOnly(trip.startDate) : "Sem data"}
+                          {" · "}
+                          {trip.participantCount} participante{trip.participantCount !== 1 ? "s" : ""}
+                        </Typography>
+                      </Box>
+                    </Stack>
                     {trip.archived && <Chip label="Arquivada" size="small" />}
                   </Stack>
                 </CardContent>

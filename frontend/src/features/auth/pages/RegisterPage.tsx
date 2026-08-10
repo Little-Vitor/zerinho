@@ -38,7 +38,7 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthLayout title="Criar conta" subtitle="Organize as despesas da sua próxima viagem">
+    <AuthLayout title="Criar conta" subtitle="Organize as despesas do seu próximo evento">
       <Stack component="form" spacing={2} onSubmit={handleSubmit}>
         {registerMutation.isError && (
           <Alert severity="error">{getErrorMessage(registerMutation.error)}</Alert>

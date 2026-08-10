@@ -22,6 +22,7 @@ export interface TripSummary {
   name: string;
   startDate: string | null;
   endDate: string | null;
+  coverImageUrl: string | null;
   currency: string;
   archived: boolean;
   participantCount: number;

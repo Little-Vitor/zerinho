@@ -43,6 +43,12 @@ http://{$DOMAIN} {
 		reverse_proxy user-service:8080
 	}
 
+	# Imagem de capa do evento (TripService) — precisa vir ANTES de /uploads* (ExpenseService),
+	# senão a rota mais genérica captura o pedido primeiro.
+	handle /uploads/trips* {
+		reverse_proxy trip-service:8080
+	}
+
 	# Comprovantes de despesa enviados pelo ExpenseService
 	handle /uploads* {
 		reverse_proxy expense-service:8080

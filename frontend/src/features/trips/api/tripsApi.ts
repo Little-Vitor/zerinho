@@ -37,6 +37,15 @@ export async function deleteTrip(tripId: string): Promise<void> {
   await tripApiClient.delete(`/trips/${tripId}`);
 }
 
+export async function uploadTripImage(tripId: string, file: File): Promise<Trip> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await tripApiClient.post<Trip>(`/trips/${tripId}/image`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
 export async function inviteParticipant(tripId: string, email: string): Promise<Invitation> {
   const { data } = await tripApiClient.post<Invitation>(`/trips/${tripId}/invitations`, { email });
   return data;

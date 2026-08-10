@@ -31,7 +31,7 @@ public class ListMyTripsQueryHandler : IRequestHandler<ListMyTripsQuery, IReadOn
             }
 
             var participantCount = (await _participantRepository.ListByTripAsync(trip.Id, cancellationToken)).Count;
-            result.Add(new TripSummaryDto(trip.Id, trip.Name, trip.StartDate, trip.EndDate, trip.Currency, trip.Archived, participantCount));
+            result.Add(new TripSummaryDto(trip.Id, trip.Name, trip.StartDate, trip.EndDate, trip.CoverImageUrl, trip.Currency, trip.Archived, participantCount));
         }
 
         return result;

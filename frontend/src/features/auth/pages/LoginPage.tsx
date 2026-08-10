@@ -30,7 +30,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title="Entrar" subtitle="Acesse suas viagens e despesas compartilhadas">
+    <AuthLayout title="Entrar" subtitle="Acesse seus eventos e despesas compartilhadas">
       <Stack component="form" spacing={2} onSubmit={handleSubmit}>
         {loginMutation.isError && <Alert severity="error">{getErrorMessage(loginMutation.error)}</Alert>}
         <TextField

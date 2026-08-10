@@ -24,7 +24,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
               Zerinho
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Divida despesas de viagem sem complicação
+              Divida despesas em grupo sem complicação
             </Typography>
           </Stack>
 
