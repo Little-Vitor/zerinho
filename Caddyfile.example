@@ -2,13 +2,19 @@
 # {$DOMAIN} vem da variável de ambiente DOMAIN definida no .env / docker-compose.
 # Caddy emite/renova o certificado HTTPS automaticamente para esse domínio.
 #
-# Atenção: TripService e ExpenseService compartilham o prefixo /api/trips/{id}/*.
+# Atenção 1: TripService e ExpenseService compartilham o prefixo /api/trips/{id}/*.
 # Por isso as rotas mais específicas do ExpenseService precisam vir ANTES da
 # rota genérica /api/trips* do TripService (blocos "handle" são avaliados em ordem
 # e são mutuamente exclusivos — o primeiro que casar "ganha").
+#
+# Atenção 2: use SEMPRE "*" colado ao prefixo (ex.: /api/trips*), nunca "/*"
+# (ex.: /api/trips/*). Em Caddy, "/api/trips/*" exige algo depois da barra final
+# e NÃO casa com o caminho "puro" /api/trips — que é exatamente a rota de listar
+# viagens (GET /api/trips). Com "/*" essa chamada cai no fallback do frontend
+# (recebe o index.html de volta) em vez de chegar no serviço certo.
 
 {$DOMAIN} {
-	@expenseRoutes path /api/expenses/* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
+	@expenseRoutes path /api/expenses* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
 	handle @expenseRoutes {
 		reverse_proxy expense-service:8080
 	}
@@ -21,16 +27,16 @@
 		reverse_proxy trip-service:8080
 	}
 
-	handle /api/auth/* {
+	handle /api/auth* {
 		reverse_proxy auth-service:8080
 	}
 
-	handle /api/users/* {
+	handle /api/users* {
 		reverse_proxy user-service:8080
 	}
 
 	# Comprovantes de despesa enviados pelo ExpenseService
-	handle /uploads/* {
+	handle /uploads* {
 		reverse_proxy expense-service:8080
 	}
 
