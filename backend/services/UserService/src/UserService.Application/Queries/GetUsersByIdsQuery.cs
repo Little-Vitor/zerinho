@@ -25,7 +25,7 @@ public class GetUsersByIdsQueryHandler : IRequestHandler<GetUsersByIdsQuery, IRe
         var profiles = await _repository.GetByIdsAsync(request.UserIds, cancellationToken);
 
         return profiles
-            .Select(p => new UserProfileDto(p.Id, p.Email, p.Name, p.AvatarUrl))
+            .Select(p => new UserProfileDto(p.Id, p.Email, p.Name, p.AvatarUrl, p.PixKey))
             .ToList();
     }
 }

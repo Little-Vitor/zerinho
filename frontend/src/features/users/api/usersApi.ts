@@ -1,6 +1,22 @@
 import { userApiClient } from "../../../shared/api/axiosInstance";
 import type { UserProfile } from "../../../types/user";
 
+export interface UpdateMyProfilePayload {
+  name: string;
+  avatarUrl?: string | null;
+  pixKey?: string | null;
+}
+
+export async function getMyProfile(): Promise<UserProfile> {
+  const { data } = await userApiClient.get<UserProfile>("/users/me");
+  return data;
+}
+
+export async function updateMyProfile(payload: UpdateMyProfilePayload): Promise<UserProfile> {
+  const { data } = await userApiClient.put<UserProfile>("/users/me", payload);
+  return data;
+}
+
 export async function getUsersByIds(ids: string[]): Promise<UserProfile[]> {
   if (ids.length === 0) return [];
   const { data } = await userApiClient.get<UserProfile[]>("/users", {

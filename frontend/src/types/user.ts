@@ -3,4 +3,5 @@ export interface UserProfile {
   email: string;
   name: string;
   avatarUrl: string | null;
+  pixKey: string | null;
 }

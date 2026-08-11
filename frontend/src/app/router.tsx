@@ -11,6 +11,7 @@ import { ExpensesListPage } from "../features/expenses/pages/ExpensesListPage";
 import { SettlementsPage } from "../features/expenses/pages/SettlementsPage";
 import { DashboardPage } from "../features/expenses/pages/DashboardPage";
 import { HistoryPage } from "../features/expenses/pages/HistoryPage";
+import { ProfilePage } from "../features/users/pages/ProfilePage";
 
 const router = createBrowserRouter([
   {
@@ -58,6 +59,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <HistoryPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/profile",
+    element: (
+      <ProtectedRoute>
+        <ProfilePage />
       </ProtectedRoute>
     ),
   },

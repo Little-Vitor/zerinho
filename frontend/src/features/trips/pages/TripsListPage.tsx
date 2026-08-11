@@ -38,9 +38,9 @@ export function TripsListPage() {
             Zerinho
           </Typography>
           <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2" color="text.secondary">
+            <Button size="small" onClick={() => navigate("/profile")} sx={{ color: "text.secondary" }}>
               {user?.name}
-            </Typography>
+            </Button>
             <NotificationsBell />
             <ThemeToggleButton />
             <Button size="small" onClick={logout}>

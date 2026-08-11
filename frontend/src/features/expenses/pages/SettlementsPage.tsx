@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
@@ -16,12 +17,14 @@ import {
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import QrCodeIcon from "@mui/icons-material/QrCode";
 import { useTrip } from "../../trips/hooks/useTripsQueries";
 import { useMarkSettlementPaid, useTripSettlements } from "../hooks/useExpensesQueries";
 import { useAuth } from "../../auth/hooks/AuthContext";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
 import { useUserNames } from "../../users/hooks/useUserNames";
+import { PixPaymentDialog } from "../components/PixPaymentDialog";
 
 function formatCurrency(amount: number, currency: string) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(amount);
@@ -34,7 +37,8 @@ export function SettlementsPage() {
   const { data: trip } = useTrip(tripId);
   const { data: settlements, isLoading } = useTripSettlements(tripId ?? "");
   const markPaid = useMarkSettlementPaid(tripId ?? "");
-  const { getName } = useUserNames(settlements?.flatMap((s) => [s.fromUserId, s.toUserId]) ?? []);
+  const { getName, getPixKey } = useUserNames(settlements?.flatMap((s) => [s.fromUserId, s.toUserId]) ?? []);
+  const [pixDialogTarget, setPixDialogTarget] = useState<{ userId: string; amount: number } | null>(null);
 
   if (!tripId || !trip) {
     return (
@@ -93,6 +97,15 @@ export function SettlementsPage() {
                         size="small"
                         color={settlement.paid ? "success" : "warning"}
                       />
+                      {!settlement.paid && isFromMe && getPixKey(settlement.toUserId) && (
+                        <Button
+                          size="small"
+                          startIcon={<QrCodeIcon />}
+                          onClick={() => setPixDialogTarget({ userId: settlement.toUserId, amount: settlement.amount })}
+                        >
+                          Pagar com Pix
+                        </Button>
+                      )}
                       {!settlement.paid && (
                         <Button size="small" onClick={() => markPaid.mutate(settlement)} disabled={markPaid.isPending}>
                           Marcar como pago
@@ -106,6 +119,16 @@ export function SettlementsPage() {
           })}
         </Stack>
       </Container>
+
+      {pixDialogTarget && (
+        <PixPaymentDialog
+          open
+          onClose={() => setPixDialogTarget(null)}
+          pixKey={getPixKey(pixDialogTarget.userId) ?? ""}
+          receiverName={getName(pixDialogTarget.userId)}
+          amount={pixDialogTarget.amount}
+        />
+      )}
     </Box>
   );
 }

@@ -25,7 +25,7 @@ public class GetUsersByEmailsQueryHandler : IRequestHandler<GetUsersByEmailsQuer
         var profiles = await _repository.GetByEmailsAsync(request.Emails, cancellationToken);
 
         return profiles
-            .Select(p => new UserProfileDto(p.Id, p.Email, p.Name, p.AvatarUrl))
+            .Select(p => new UserProfileDto(p.Id, p.Email, p.Name, p.AvatarUrl, p.PixKey))
             .ToList();
     }
 }

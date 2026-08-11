@@ -21,6 +21,6 @@ public class GetMyProfileQueryHandler : IRequestHandler<GetMyProfileQuery, UserP
         var profile = await _repository.GetByIdAsync(request.UserId, cancellationToken)
             ?? throw new UserProfileNotFoundException();
 
-        return new UserProfileDto(profile.Id, profile.Email, profile.Name, profile.AvatarUrl);
+        return new UserProfileDto(profile.Id, profile.Email, profile.Name, profile.AvatarUrl, profile.PixKey);
     }
 }

@@ -19,7 +19,7 @@ public class UsersController : ControllerBase
         _mediator = mediator;
     }
 
-    public record UpdateProfileRequest(string Name, string? AvatarUrl);
+    public record UpdateProfileRequest(string Name, string? AvatarUrl, string? PixKey);
 
     [HttpGet("me")]
     public async Task<IActionResult> GetMe(CancellationToken ct)
@@ -32,7 +32,7 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> UpdateMe([FromBody] UpdateProfileRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(
-            new UpdateMyProfileCommand(User.GetUserId(), request.Name, request.AvatarUrl), ct);
+            new UpdateMyProfileCommand(User.GetUserId(), request.Name, request.AvatarUrl, request.PixKey), ct);
         return Ok(result);
     }
 

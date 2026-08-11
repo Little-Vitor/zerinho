@@ -6,6 +6,7 @@ public class UserProfile
     public string Email { get; private set; } = default!;
     public string Name { get; private set; } = default!;
     public string? AvatarUrl { get; private set; }
+    public string? PixKey { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
@@ -19,10 +20,11 @@ public class UserProfile
         CreatedAt = DateTime.UtcNow;
     }
 
-    public void UpdateProfile(string name, string? avatarUrl)
+    public void UpdateProfile(string name, string? avatarUrl, string? pixKey)
     {
         Name = name.Trim();
         AvatarUrl = avatarUrl;
+        PixKey = string.IsNullOrWhiteSpace(pixKey) ? null : pixKey.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
 }

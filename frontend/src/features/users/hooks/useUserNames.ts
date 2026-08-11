@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getUsersByIds } from "../api/usersApi";
 
-/** Busca os perfis de uma lista de userIds e retorna um mapa userId -> nome de exibição. */
+/** Busca os perfis de uma lista de userIds e retorna mapas userId -> nome/chave Pix. */
 export function useUserNames(userIds: string[]) {
   const uniqueIds = Array.from(new Set(userIds)).sort();
 
@@ -12,8 +12,10 @@ export function useUserNames(userIds: string[]) {
   });
 
   const nameByUserId = new Map(data?.map((profile) => [profile.id, profile.name]));
+  const pixKeyByUserId = new Map(data?.map((profile) => [profile.id, profile.pixKey]));
 
   const getName = (userId: string) => nameByUserId.get(userId) ?? userId;
+  const getPixKey = (userId: string) => pixKeyByUserId.get(userId) ?? null;
 
-  return { getName, isLoading };
+  return { getName, getPixKey, isLoading };
 }

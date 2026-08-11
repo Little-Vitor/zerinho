@@ -18,6 +18,6 @@ public class GetUserByEmailQueryHandler : IRequestHandler<GetUserByEmailQuery, U
     public async Task<UserProfileDto?> Handle(GetUserByEmailQuery request, CancellationToken cancellationToken)
     {
         var profile = await _repository.GetByEmailAsync(request.Email, cancellationToken);
-        return profile is null ? null : new UserProfileDto(profile.Id, profile.Email, profile.Name, profile.AvatarUrl);
+        return profile is null ? null : new UserProfileDto(profile.Id, profile.Email, profile.Name, profile.AvatarUrl, profile.PixKey);
     }
 }
