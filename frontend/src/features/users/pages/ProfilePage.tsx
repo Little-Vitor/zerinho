@@ -8,15 +8,18 @@ import {
   CircularProgress,
   Container,
   IconButton,
+  Paper,
   Stack,
   TextField,
   Toolbar,
   Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useMyProfile, useUpdateMyProfile } from "../hooks/useMyProfile";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
+import { validatePixKeyFormat } from "../../../shared/utils/pixKeyValidation";
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -24,6 +27,7 @@ export function ProfilePage() {
   const updateProfile = useUpdateMyProfile();
   const [name, setName] = useState("");
   const [pixKey, setPixKey] = useState("");
+  const [pixTouched, setPixTouched] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -32,8 +36,17 @@ export function ProfilePage() {
     }
   }, [profile]);
 
+  const pixIsEmpty = pixKey.trim() === "";
+  const pixValidation = pixIsEmpty ? null : validatePixKeyFormat(pixKey);
+  const pixHasFormatError = pixTouched && pixValidation !== null && !pixValidation.valid;
+  const highlightMissingPix = !pixIsEmpty ? false : profile ? !profile.pixKey : false;
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    setPixTouched(true);
+    if (!pixIsEmpty && !validatePixKeyFormat(pixKey).valid) {
+      return;
+    }
     updateProfile.mutate({ name, avatarUrl: profile?.avatarUrl, pixKey: pixKey || null });
   };
 
@@ -75,14 +88,39 @@ export function ProfilePage() {
               helperText="O e-mail não pode ser alterado."
             />
 
-            <TextField
-              label="Chave Pix"
-              value={pixKey}
-              onChange={(e) => setPixKey(e.target.value)}
-              fullWidth
-              placeholder="CPF, e-mail, telefone ou chave aleatória"
-              helperText="Usada para gerar o QR Code de pagamento quando alguém te deve dinheiro em um evento."
-            />
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                borderColor: highlightMissingPix || pixHasFormatError ? "error.main" : undefined,
+                borderWidth: highlightMissingPix || pixHasFormatError ? 2 : 1,
+              }}
+            >
+              <Stack spacing={1.5}>
+                {highlightMissingPix && (
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "error.main" }}>
+                    <WarningAmberIcon fontSize="small" />
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      Você ainda não cadastrou uma chave Pix.
+                    </Typography>
+                  </Stack>
+                )}
+                <TextField
+                  label="Chave Pix"
+                  value={pixKey}
+                  onChange={(e) => setPixKey(e.target.value)}
+                  onBlur={() => setPixTouched(true)}
+                  fullWidth
+                  error={pixHasFormatError}
+                  placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                  helperText={
+                    pixHasFormatError
+                      ? "Essa chave não parece válida — confira o CPF/CNPJ ou o formato digitado."
+                      : "Usada para gerar o QR Code de pagamento quando alguém te deve dinheiro em um evento."
+                  }
+                />
+              </Stack>
+            </Paper>
 
             <Button type="submit" variant="contained" disabled={updateProfile.isPending}>
               {updateProfile.isPending ? "Salvando..." : "Salvar"}

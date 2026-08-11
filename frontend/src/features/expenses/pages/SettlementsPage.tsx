@@ -113,6 +113,12 @@ export function SettlementsPage() {
                       )}
                     </Stack>
                   </Stack>
+                  {!settlement.paid && isFromMe && !getPixKey(settlement.toUserId) && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+                      Não foi possível gerar o QR Code do Pix porque {getName(settlement.toUserId)} ainda não
+                      cadastrou uma chave Pix.
+                    </Typography>
+                  )}
                 </CardContent>
               </Card>
             );

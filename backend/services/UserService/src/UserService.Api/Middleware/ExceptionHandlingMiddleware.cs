@@ -34,6 +34,7 @@ public class ExceptionHandlingMiddleware
         {
             ValidationException validationEx => (HttpStatusCode.BadRequest, string.Join("; ", validationEx.Errors.Select(e => e.ErrorMessage))),
             UserProfileNotFoundException => (HttpStatusCode.NotFound, exception.Message),
+            InvalidPixKeyException => (HttpStatusCode.BadRequest, exception.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro inesperado."),
         };
 

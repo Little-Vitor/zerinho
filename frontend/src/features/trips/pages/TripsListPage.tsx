@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   AppBar,
   Avatar,
+  Badge,
   Box,
   Button,
   Card,
@@ -12,6 +13,7 @@ import {
   Container,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -23,12 +25,15 @@ import { useAuth } from "../../auth/hooks/AuthContext";
 import { formatDateOnly } from "../../../shared/utils/formatDate";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
 import { NotificationsBell } from "../../notifications/components/NotificationsBell";
+import { useMyProfile } from "../../users/hooks/useMyProfile";
 
 export function TripsListPage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { data: trips, isLoading } = useMyTrips();
+  const { data: myProfile } = useMyProfile();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const missingPixKey = !!myProfile && !myProfile.pixKey;
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -38,9 +43,13 @@ export function TripsListPage() {
             Zerinho
           </Typography>
           <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Button size="small" onClick={() => navigate("/profile")} sx={{ color: "text.secondary" }}>
-              {user?.name}
-            </Button>
+            <Tooltip title={missingPixKey ? "Você ainda não cadastrou uma chave Pix" : ""}>
+              <Badge color="error" badgeContent="!" invisible={!missingPixKey}>
+                <Button size="small" onClick={() => navigate("/profile")} sx={{ color: "text.secondary" }}>
+                  {user?.name}
+                </Button>
+              </Badge>
+            </Tooltip>
             <NotificationsBell />
             <ThemeToggleButton />
             <Button size="small" onClick={logout}>
