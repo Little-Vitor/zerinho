@@ -15,11 +15,14 @@ import {
   Toolbar,
   Tooltip,
   Typography,
+  alpha,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import ImageIcon from "@mui/icons-material/Image";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { useNavigate } from "react-router-dom";
 import { useMyTrips } from "../hooks/useTripsQueries";
+import { useTripsSettledStatus } from "../hooks/useTripsSettledStatus";
 import { CreateTripDialog } from "../components/CreateTripDialog";
 import { useAuth } from "../../auth/hooks/AuthContext";
 import { formatDateOnly } from "../../../shared/utils/formatDate";
@@ -32,6 +35,7 @@ export function TripsListPage() {
   const { user, logout } = useAuth();
   const { data: trips, isLoading } = useMyTrips();
   const { data: myProfile } = useMyProfile();
+  const { isSettled } = useTripsSettledStatus(trips?.map((t) => t.id) ?? []);
   const [dialogOpen, setDialogOpen] = useState(false);
   const missingPixKey = !!myProfile && !myProfile.pixKey;
 
@@ -82,32 +86,51 @@ export function TripsListPage() {
         )}
 
         <Stack spacing={2}>
-          {trips?.map((trip) => (
-            <Card key={trip.id} variant="outlined">
-              <CardActionArea onClick={() => navigate(`/trips/${trip.id}`)}>
-                <CardContent>
-                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }} spacing={2}>
-                    <Stack direction="row" spacing={2} sx={{ alignItems: "center", minWidth: 0 }}>
-                      <Avatar variant="rounded" src={trip.coverImageUrl ?? undefined} sx={{ width: 56, height: 56 }}>
-                        <ImageIcon />
-                      </Avatar>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                          {trip.name}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {trip.startDate ? formatDateOnly(trip.startDate) : "Sem data"}
-                          {" · "}
-                          {trip.participantCount} participante{trip.participantCount !== 1 ? "s" : ""}
-                        </Typography>
-                      </Box>
+          {trips?.map((trip) => {
+            const settled = isSettled(trip.id);
+            return (
+              <Card
+                key={trip.id}
+                variant="outlined"
+                sx={
+                  settled
+                    ? {
+                        borderColor: "success.main",
+                        bgcolor: (theme) => alpha(theme.palette.success.main, 0.08),
+                      }
+                    : undefined
+                }
+              >
+                <CardActionArea onClick={() => navigate(`/trips/${trip.id}`)}>
+                  <CardContent>
+                    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }} spacing={2}>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: "center", minWidth: 0 }}>
+                        <Avatar variant="rounded" src={trip.coverImageUrl ?? undefined} sx={{ width: 56, height: 56 }}>
+                          <ImageIcon />
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                            {trip.name}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {trip.startDate ? formatDateOnly(trip.startDate) : "Sem data"}
+                            {" · "}
+                            {trip.participantCount} participante{trip.participantCount !== 1 ? "s" : ""}
+                          </Typography>
+                        </Box>
+                      </Stack>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        {settled && (
+                          <Chip icon={<CheckCircleIcon />} label="Quitado" size="small" color="success" />
+                        )}
+                        {trip.archived && <Chip label="Arquivada" size="small" />}
+                      </Stack>
                     </Stack>
-                    {trip.archived && <Chip label="Arquivada" size="small" />}
-                  </Stack>
-                </CardContent>
-              </CardActionArea>
-            </Card>
-          ))}
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            );
+          })}
         </Stack>
       </Container>
 
