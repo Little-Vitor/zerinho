@@ -36,4 +36,11 @@ public class SettlementsController : ControllerBase
             User.GetUserId(), Request.GetBearerToken(), tripId, request.FromUserId, request.ToUserId, request.Amount), ct);
         return Ok(result);
     }
+
+    [HttpPost("trips/{tripId:guid}/settlements/{settlementPaymentId:guid}/confirm")]
+    public async Task<IActionResult> ConfirmPayment(Guid tripId, Guid settlementPaymentId, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new ConfirmSettlementPaymentCommand(User.GetUserId(), tripId, settlementPaymentId), ct);
+        return Ok(result);
+    }
 }

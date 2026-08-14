@@ -1,6 +1,6 @@
 import { expenseApiClient } from "../../../shared/api/axiosInstance";
 import type { Attachment, Category, Expense } from "../../../types/expense";
-import type { Settlement } from "../../../types/settlement";
+import type { PendingConfirmation, Settlement, SettlementsResult } from "../../../types/settlement";
 import type { AuditLog, Dashboard } from "../../../types/dashboard";
 
 export interface ExpensePayload {
@@ -63,13 +63,20 @@ export async function uploadAttachment(expenseId: string, file: File): Promise<A
   return data;
 }
 
-export async function getTripSettlements(tripId: string): Promise<Settlement[]> {
-  const { data } = await expenseApiClient.get<Settlement[]>(`/trips/${tripId}/settlements`);
+export async function getTripSettlements(tripId: string): Promise<SettlementsResult> {
+  const { data } = await expenseApiClient.get<SettlementsResult>(`/trips/${tripId}/settlements`);
   return data;
 }
 
-export async function markSettlementPaid(tripId: string, settlement: Settlement): Promise<Settlement> {
-  const { data } = await expenseApiClient.post<Settlement>(`/trips/${tripId}/settlements/mark-paid`, settlement);
+export async function markSettlementPaid(tripId: string, settlement: Settlement): Promise<PendingConfirmation> {
+  const { data } = await expenseApiClient.post<PendingConfirmation>(`/trips/${tripId}/settlements/mark-paid`, settlement);
+  return data;
+}
+
+export async function confirmSettlementPayment(tripId: string, settlementPaymentId: string): Promise<PendingConfirmation> {
+  const { data } = await expenseApiClient.post<PendingConfirmation>(
+    `/trips/${tripId}/settlements/${settlementPaymentId}/confirm`,
+  );
   return data;
 }
 

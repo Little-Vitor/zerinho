@@ -18,8 +18,9 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import QrCodeIcon from "@mui/icons-material/QrCode";
+import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import { useTrip } from "../../trips/hooks/useTripsQueries";
-import { useMarkSettlementPaid, useTripSettlements } from "../hooks/useExpensesQueries";
+import { useConfirmSettlementPayment, useMarkSettlementPaid, useTripSettlements } from "../hooks/useExpensesQueries";
 import { useAuth } from "../../auth/hooks/AuthContext";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
@@ -35,9 +36,15 @@ export function SettlementsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: trip } = useTrip(tripId);
-  const { data: settlements, isLoading } = useTripSettlements(tripId ?? "");
+  const { data: settlementsResult, isLoading } = useTripSettlements(tripId ?? "");
   const markPaid = useMarkSettlementPaid(tripId ?? "");
-  const { getName, getPixKey } = useUserNames(settlements?.flatMap((s) => [s.fromUserId, s.toUserId]) ?? []);
+  const confirmPayment = useConfirmSettlementPayment(tripId ?? "");
+  const transfers = settlementsResult?.transfers ?? [];
+  const pendingConfirmations = settlementsResult?.pendingConfirmations ?? [];
+  const { getName, getPixKey } = useUserNames([
+    ...transfers.flatMap((s) => [s.fromUserId, s.toUserId]),
+    ...pendingConfirmations.flatMap((p) => [p.fromUserId, p.toUserId]),
+  ]);
   const [pixDialogTarget, setPixDialogTarget] = useState<{ userId: string; amount: number } | null>(null);
 
   if (!tripId || !trip) {
@@ -47,6 +54,8 @@ export function SettlementsPage() {
       </Box>
     );
   }
+
+  const nothingPending = transfers.length === 0 && pendingConfirmations.length === 0;
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -64,6 +73,7 @@ export function SettlementsPage() {
 
       <Container maxWidth="sm" sx={{ py: 4 }}>
         {markPaid.isError && <Alert severity="error" sx={{ mb: 2 }}>{getErrorMessage(markPaid.error)}</Alert>}
+        {confirmPayment.isError && <Alert severity="error" sx={{ mb: 2 }}>{getErrorMessage(confirmPayment.error)}</Alert>}
 
         {isLoading && (
           <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
@@ -71,15 +81,15 @@ export function SettlementsPage() {
           </Box>
         )}
 
-        {!isLoading && settlements?.length === 0 && (
+        {!isLoading && nothingPending && (
           <Alert severity="success">Todas as contas estão zeradas — ninguém deve nada.</Alert>
         )}
 
         <Stack spacing={2}>
-          {settlements?.map((settlement, index) => {
+          {transfers.map((settlement, index) => {
             const isFromMe = settlement.fromUserId === user?.userId;
             return (
-              <Card key={index} variant="outlined">
+              <Card key={`transfer-${index}`} variant="outlined">
                 <CardContent>
                   <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -92,12 +102,8 @@ export function SettlementsPage() {
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                      <Chip
-                        label={formatCurrency(settlement.amount, trip.currency)}
-                        size="small"
-                        color={settlement.paid ? "success" : "warning"}
-                      />
-                      {!settlement.paid && isFromMe && getPixKey(settlement.toUserId) && (
+                      <Chip label={formatCurrency(settlement.amount, trip.currency)} size="small" color="warning" />
+                      {isFromMe && getPixKey(settlement.toUserId) && (
                         <Button
                           size="small"
                           startIcon={<QrCodeIcon />}
@@ -106,19 +112,58 @@ export function SettlementsPage() {
                           Pagar com Pix
                         </Button>
                       )}
-                      {!settlement.paid && (
-                        <Button size="small" onClick={() => markPaid.mutate(settlement)} disabled={markPaid.isPending}>
-                          Marcar como pago
-                        </Button>
-                      )}
+                      <Button size="small" onClick={() => markPaid.mutate(settlement)} disabled={markPaid.isPending}>
+                        Marcar como pago
+                      </Button>
                     </Stack>
                   </Stack>
-                  {!settlement.paid && isFromMe && !getPixKey(settlement.toUserId) && (
+                  {isFromMe && !getPixKey(settlement.toUserId) && (
                     <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
                       Não foi possível gerar o QR Code do Pix porque {getName(settlement.toUserId)} ainda não
                       cadastrou uma chave Pix.
                     </Typography>
                   )}
+                </CardContent>
+              </Card>
+            );
+          })}
+
+          {pendingConfirmations.map((payment) => {
+            const isReceiver = payment.toUserId === user?.userId;
+            const isPayer = payment.fromUserId === user?.userId;
+            return (
+              <Card key={payment.id} variant="outlined" sx={{ borderColor: "info.main" }}>
+                <CardContent>
+                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Typography variant="body2">{isPayer ? "Você" : getName(payment.fromUserId)}</Typography>
+                      <ArrowForwardIcon fontSize="small" color="action" />
+                      <Typography variant="body2">{isReceiver ? "Você" : getName(payment.toUserId)}</Typography>
+                    </Stack>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Chip
+                        icon={<HourglassEmptyIcon />}
+                        label={formatCurrency(payment.amount, trip.currency)}
+                        size="small"
+                        color="info"
+                      />
+                      {isReceiver && (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          onClick={() => confirmPayment.mutate(payment.id)}
+                          disabled={confirmPayment.isPending}
+                        >
+                          Confirmar recebimento
+                        </Button>
+                      )}
+                    </Stack>
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+                    {isReceiver
+                      ? "A outra pessoa marcou este pagamento como feito — confirme quando você receber."
+                      : `Aguardando ${getName(payment.toUserId)} confirmar o recebimento.`}
+                  </Typography>
                 </CardContent>
               </Card>
             );

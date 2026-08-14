@@ -163,6 +163,16 @@ export function useMarkSettlementPaid(tripId: string) {
   });
 }
 
+export function useConfirmSettlementPayment(tripId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settlementPaymentId: string) => expensesApi.confirmSettlementPayment(tripId, settlementPaymentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: expensesKeys.settlements(tripId) });
+    },
+  });
+}
+
 export function useTripDashboard(tripId: string) {
   return useQuery({ queryKey: expensesKeys.dashboard(tripId), queryFn: () => expensesApi.getTripDashboard(tripId) });
 }

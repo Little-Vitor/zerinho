@@ -13,9 +13,9 @@ public record MarkSettlementPaidCommand(
     Guid TripId,
     Guid FromUserId,
     Guid ToUserId,
-    decimal Amount) : IRequest<SettlementDto>;
+    decimal Amount) : IRequest<PendingConfirmationDto>;
 
-public class MarkSettlementPaidCommandHandler : IRequestHandler<MarkSettlementPaidCommand, SettlementDto>
+public class MarkSettlementPaidCommandHandler : IRequestHandler<MarkSettlementPaidCommand, PendingConfirmationDto>
 {
     private readonly ISettlementPaymentRepository _settlementPaymentRepository;
     private readonly ITripValidationService _tripValidationService;
@@ -28,7 +28,7 @@ public class MarkSettlementPaidCommandHandler : IRequestHandler<MarkSettlementPa
         _tripValidationService = tripValidationService;
     }
 
-    public async Task<SettlementDto> Handle(MarkSettlementPaidCommand request, CancellationToken cancellationToken)
+    public async Task<PendingConfirmationDto> Handle(MarkSettlementPaidCommand request, CancellationToken cancellationToken)
     {
         var tripParticipants = await _tripValidationService.GetTripParticipantsAsync(
             request.TripId, request.BearerToken, cancellationToken);
@@ -45,6 +45,6 @@ public class MarkSettlementPaidCommandHandler : IRequestHandler<MarkSettlementPa
         await _settlementPaymentRepository.AddAsync(payment, cancellationToken);
         await _settlementPaymentRepository.SaveChangesAsync(cancellationToken);
 
-        return new SettlementDto(request.FromUserId, request.ToUserId, request.Amount, true);
+        return new PendingConfirmationDto(payment.Id, payment.FromUserId, payment.ToUserId, payment.Amount, payment.PaidAt);
     }
 }

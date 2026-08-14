@@ -20,6 +20,7 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import ImageIcon from "@mui/icons-material/Image";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import { useNavigate } from "react-router-dom";
 import { useMyTrips } from "../hooks/useTripsQueries";
 import { useTripsSettledStatus } from "../hooks/useTripsSettledStatus";
@@ -35,7 +36,7 @@ export function TripsListPage() {
   const { user, logout } = useAuth();
   const { data: trips, isLoading } = useMyTrips();
   const { data: myProfile } = useMyProfile();
-  const { isSettled } = useTripsSettledStatus(trips?.map((t) => t.id) ?? []);
+  const { isSettled, isAwaitingConfirmation } = useTripsSettledStatus(trips?.map((t) => t.id) ?? []);
   const [dialogOpen, setDialogOpen] = useState(false);
   const missingPixKey = !!myProfile && !myProfile.pixKey;
 
@@ -88,6 +89,7 @@ export function TripsListPage() {
         <Stack spacing={2}>
           {trips?.map((trip) => {
             const settled = isSettled(trip.id);
+            const awaitingConfirmation = isAwaitingConfirmation(trip.id);
             return (
               <Card
                 key={trip.id}
@@ -122,6 +124,11 @@ export function TripsListPage() {
                       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                         {settled && (
                           <Chip icon={<CheckCircleIcon />} label="Quitado" size="small" color="success" />
+                        )}
+                        {!settled && awaitingConfirmation && (
+                          <Tooltip title="Algum pagamento foi marcado como pago e está aguardando confirmação de quem recebeu">
+                            <HourglassEmptyIcon fontSize="small" color="info" />
+                          </Tooltip>
                         )}
                         {trip.archived && <Chip label="Arquivada" size="small" />}
                       </Stack>

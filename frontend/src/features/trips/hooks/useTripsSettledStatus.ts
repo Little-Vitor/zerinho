@@ -1,26 +1,40 @@
 import { useQueries } from "@tanstack/react-query";
 import { getTripSettlements, listExpensesByTrip } from "../../expenses/api/expensesApi";
 
+interface TripSettledInfo {
+  settled: boolean;
+  awaitingConfirmation: boolean;
+}
+
 /**
- * Para cada evento, indica se ele já está "quitado": tem pelo menos uma
- * despesa lançada e nenhuma transferência pendente no acerto de contas.
+ * Para cada evento, indica:
+ * - se já está "quitado": tem pelo menos uma despesa lançada, nenhuma
+ *   transferência pendente e nenhum pagamento aguardando confirmação;
+ * - se há algum pagamento marcado como pago mas ainda não confirmado por
+ *   quem recebeu.
  */
 export function useTripsSettledStatus(tripIds: string[]) {
   const results = useQueries({
     queries: tripIds.map((tripId) => ({
       queryKey: ["tripSettledStatus", tripId],
-      queryFn: async () => {
-        const [expenses, settlements] = await Promise.all([
+      queryFn: async (): Promise<TripSettledInfo> => {
+        const [expenses, settlementsResult] = await Promise.all([
           listExpensesByTrip(tripId),
           getTripSettlements(tripId),
         ]);
-        return expenses.length > 0 && settlements.length === 0;
+        const awaitingConfirmation = settlementsResult.pendingConfirmations.length > 0;
+        const settled =
+          expenses.length > 0 && settlementsResult.transfers.length === 0 && !awaitingConfirmation;
+        return { settled, awaitingConfirmation };
       },
       enabled: !!tripId,
     })),
   });
 
-  const statusByTripId = new Map(tripIds.map((id, i) => [id, results[i]?.data]));
+  const infoByTripId = new Map(tripIds.map((id, i) => [id, results[i]?.data]));
 
-  return { isSettled: (tripId: string) => statusByTripId.get(tripId) === true };
+  return {
+    isSettled: (tripId: string) => infoByTripId.get(tripId)?.settled === true,
+    isAwaitingConfirmation: (tripId: string) => infoByTripId.get(tripId)?.awaitingConfirmation === true,
+  };
 }

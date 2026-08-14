@@ -6,9 +6,9 @@ using MediatR;
 
 namespace ExpenseService.Application.Queries;
 
-public record GetTripSettlementsQuery(Guid RequestingUserId, string BearerToken, Guid TripId) : IRequest<IReadOnlyList<SettlementDto>>;
+public record GetTripSettlementsQuery(Guid RequestingUserId, string BearerToken, Guid TripId) : IRequest<SettlementsResultDto>;
 
-public class GetTripSettlementsQueryHandler : IRequestHandler<GetTripSettlementsQuery, IReadOnlyList<SettlementDto>>
+public class GetTripSettlementsQueryHandler : IRequestHandler<GetTripSettlementsQuery, SettlementsResultDto>
 {
     private readonly IExpenseRepository _expenseRepository;
     private readonly IExpenseParticipantRepository _participantRepository;
@@ -27,7 +27,7 @@ public class GetTripSettlementsQueryHandler : IRequestHandler<GetTripSettlements
         _tripValidationService = tripValidationService;
     }
 
-    public async Task<IReadOnlyList<SettlementDto>> Handle(GetTripSettlementsQuery request, CancellationToken cancellationToken)
+    public async Task<SettlementsResultDto> Handle(GetTripSettlementsQuery request, CancellationToken cancellationToken)
     {
         var tripParticipants = await _tripValidationService.GetTripParticipantsAsync(
             request.TripId, request.BearerToken, cancellationToken);
@@ -68,8 +68,13 @@ public class GetTripSettlementsQueryHandler : IRequestHandler<GetTripSettlements
 
         var transfers = SettlementCalculator.Calculate(balances);
 
-        return transfers
-            .Select(t => new SettlementDto(t.FromUserId, t.ToUserId, t.Amount, false))
+        var pendingConfirmations = payments
+            .Where(p => !p.Confirmed)
+            .Select(p => new PendingConfirmationDto(p.Id, p.FromUserId, p.ToUserId, p.Amount, p.PaidAt))
             .ToList();
+
+        return new SettlementsResultDto(
+            transfers.Select(t => new SettlementDto(t.FromUserId, t.ToUserId, t.Amount, false)).ToList(),
+            pendingConfirmations);
     }
 }

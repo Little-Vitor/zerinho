@@ -29,3 +29,13 @@ public class TripServiceUnavailableException : Exception
 {
     public TripServiceUnavailableException() : base("Não foi possível validar a viagem no momento. Tente novamente.") { }
 }
+
+public class SettlementPaymentNotFoundException : Exception
+{
+    public SettlementPaymentNotFoundException() : base("Registro de pagamento não encontrado.") { }
+}
+
+public class NotSettlementReceiverException : Exception
+{
+    public NotSettlementReceiverException() : base("Somente quem recebeu o pagamento pode confirmá-lo.") { }
+}

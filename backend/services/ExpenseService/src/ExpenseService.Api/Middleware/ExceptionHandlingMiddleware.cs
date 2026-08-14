@@ -41,6 +41,8 @@ public class ExceptionHandlingMiddleware
             InvalidExpenseParticipantsException => (HttpStatusCode.BadRequest, exception.Message),
             InvalidAttachmentException => (HttpStatusCode.BadRequest, exception.Message),
             TripServiceUnavailableException => (HttpStatusCode.ServiceUnavailable, exception.Message),
+            SettlementPaymentNotFoundException => (HttpStatusCode.NotFound, exception.Message),
+            NotSettlementReceiverException => (HttpStatusCode.Forbidden, exception.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro inesperado."),
         };
 

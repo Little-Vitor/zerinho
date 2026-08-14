@@ -8,6 +8,8 @@ public class SettlementPayment
     public Guid ToUserId { get; private set; }
     public decimal Amount { get; private set; }
     public DateTime PaidAt { get; private set; }
+    public bool Confirmed { get; private set; }
+    public DateTime? ConfirmedAt { get; private set; }
 
     private SettlementPayment() { }
 
@@ -19,5 +21,12 @@ public class SettlementPayment
         ToUserId = toUserId;
         Amount = amount;
         PaidAt = DateTime.UtcNow;
+        Confirmed = false;
+    }
+
+    public void Confirm()
+    {
+        Confirmed = true;
+        ConfirmedAt = DateTime.UtcNow;
     }
 }
