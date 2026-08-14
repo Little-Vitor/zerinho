@@ -230,7 +230,6 @@ export function TripDetailPage() {
           </Box>
 
           {removeParticipant.isError && <Alert severity="error">{getErrorMessage(removeParticipant.error)}</Alert>}
-          {deleteTrip.isError && <Alert severity="error">{getErrorMessage(deleteTrip.error)}</Alert>}
 
           <Box>
             <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1 }}>
@@ -292,19 +291,19 @@ export function TripDetailPage() {
             </List>
           </Box>
 
-          {isAdmin && (
-            <Button
-              fullWidth
-              color="error"
-              variant="outlined"
-              startIcon={<DeleteIcon />}
-              onClick={handleDelete}
-              disabled={deleteTrip.isPending}
-              sx={{ py: 1.25 }}
-            >
-              Excluir evento
-            </Button>
-          )}
+          {deleteTrip.isError && <Alert severity="warning">{getErrorMessage(deleteTrip.error)}</Alert>}
+
+          <Button
+            fullWidth
+            color="error"
+            variant="outlined"
+            startIcon={<DeleteIcon />}
+            onClick={handleDelete}
+            disabled={deleteTrip.isPending}
+            sx={{ py: 1.25 }}
+          >
+            Excluir evento
+          </Button>
         </Stack>
       </Container>
 

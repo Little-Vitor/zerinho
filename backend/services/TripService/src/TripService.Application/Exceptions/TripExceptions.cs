@@ -12,7 +12,7 @@ public class NotTripParticipantException : Exception
 
 public class NotTripAdminException : Exception
 {
-    public NotTripAdminException() : base("Apenas o administrador da viagem pode realizar esta ação.") { }
+    public NotTripAdminException() : base("Somente quem criou o evento pode excluí-lo ou administrá-lo.") { }
 }
 
 public class CannotRemoveLastAdminException : Exception
