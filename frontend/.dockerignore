@@ -1,0 +1,8 @@
+# Usado pelo Dockerfile do frontend (context: ./frontend) — node_modules é
+# reinstalado dentro do container via "npm ci", não precisa ser copiado do host.
+
+node_modules/
+dist/
+*.log
+.vscode/
+.idea/

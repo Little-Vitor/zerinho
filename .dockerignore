@@ -1,0 +1,20 @@
+# Usado pelos Dockerfiles dos serviços .NET (context: .) — sem isso, o Docker
+# envia o repositório inteiro (incluindo node_modules e .git) como contexto de
+# build a cada "docker build", mesmo quando nada disso é usado no build .NET.
+
+.git/
+frontend/node_modules/
+frontend/dist/
+
+# bin/obj de qualquer serviço .NET — são recriados dentro do container,
+# não fazem sentido serem copiados do host
+backend/**/bin/
+backend/**/obj/
+
+# Uploads locais (nunca devem entrar em uma imagem)
+backend/**/uploads/
+
+.vs/
+.vscode/
+.idea/
+*.log
