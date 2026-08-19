@@ -75,7 +75,7 @@ public class TripsController : ControllerBase
     public async Task<IActionResult> InviteParticipant(Guid tripId, [FromBody] InviteParticipantRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(
-            new InviteParticipantCommand(User.GetUserId(), Request.GetBearerToken(), tripId, request.Email), ct);
+            new InviteParticipantCommand(User.GetUserId(), User.GetEmail(), Request.GetBearerToken(), tripId, request.Email), ct);
         return Ok(result);
     }
 

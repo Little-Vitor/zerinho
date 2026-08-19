@@ -35,6 +35,11 @@ public class AlreadyParticipantException : Exception
     public AlreadyParticipantException() : base("Este usuário já participa da viagem.") { }
 }
 
+public class SelfInvitationException : Exception
+{
+    public SelfInvitationException() : base("Você não pode convidar a si mesmo.") { }
+}
+
 public class NotificationNotFoundException : Exception
 {
     public NotificationNotFoundException() : base("Notificação não encontrada.") { }

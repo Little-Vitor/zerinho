@@ -41,6 +41,7 @@ public class ExceptionHandlingMiddleware
             CannotRemoveLastAdminException => (HttpStatusCode.Conflict, exception.Message),
             InvalidInvitationException => (HttpStatusCode.BadRequest, exception.Message),
             AlreadyParticipantException => (HttpStatusCode.Conflict, exception.Message),
+            SelfInvitationException => (HttpStatusCode.BadRequest, exception.Message),
             NotificationNotFoundException => (HttpStatusCode.NotFound, exception.Message),
             InvalidTripImageException => (HttpStatusCode.BadRequest, exception.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro inesperado."),
