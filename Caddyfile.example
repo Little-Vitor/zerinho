@@ -20,9 +20,14 @@
 # e NÃO casa com o caminho "puro" /api/trips — que é exatamente a rota de listar
 # viagens (GET /api/trips). Com "/*" essa chamada cai no fallback do frontend
 # (recebe o index.html de volta) em vez de chegar no serviço certo.
+#
+# Atenção 3: um único "*" no meio do caminho (ex.: /api/trips/*/settlements/*)
+# casa só UM segmento depois da barra — não cobre rotas com mais partes depois
+# (ex.: .../settlements/{id}/confirm, que tem "{id}" E "confirm"). Cada rota com
+# um segmento extra precisa do seu próprio padrão explícito na lista abaixo.
 
 http://{$DOMAIN} {
-	@expenseRoutes path /api/expenses* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/*
+	@expenseRoutes path /api/expenses* /api/trips/*/expenses /api/trips/*/categories /api/trips/*/dashboard /api/trips/*/audit-logs /api/trips/*/settlements /api/trips/*/settlements/* /api/trips/*/settlements/*/confirm
 	handle @expenseRoutes {
 		reverse_proxy expense-service:8080
 	}
