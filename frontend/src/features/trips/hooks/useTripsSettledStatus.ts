@@ -28,6 +28,7 @@ export function useTripsSettledStatus(tripIds: string[]) {
         return { settled, awaitingConfirmation };
       },
       enabled: !!tripId,
+      staleTime: 60_000,
     })),
   });
 

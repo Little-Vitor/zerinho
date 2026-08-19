@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using ExpenseService.Api.Middleware;
 using ExpenseService.Application;
 using ExpenseService.Infrastructure;
@@ -75,11 +76,22 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddFixedWindowLimiter("fixed", limiterOptions =>
+    // Particiona por usuário (claim "sub" do JWT) em vez de um balde global —
+    // sem isso, todos os clientes compartilhavam o mesmo limite de 30 req/min,
+    // então bastava alguns usuários ativos ao mesmo tempo pra todo mundo ser
+    // bloqueado com 429, mesmo sem culpa individual.
+    options.AddPolicy("fixed", httpContext =>
     {
-        limiterOptions.PermitLimit = 30;
-        limiterOptions.Window = TimeSpan.FromMinutes(1);
-        limiterOptions.QueueLimit = 0;
+        var partitionKey = httpContext.User.FindFirst("sub")?.Value
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        });
     });
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using AuthService.Api.Middleware;
 using AuthService.Application;
 using AuthService.Infrastructure;
@@ -77,11 +78,25 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddFixedWindowLimiter("fixed", limiterOptions =>
+    // A maioria das rotas aqui é anterior ao login (não tem usuário autenticado
+    // ainda), então particionamos pelo IP real do cliente em vez do usuário —
+    // o Caddy já envia X-Forwarded-For, então usamos o primeiro IP dessa lista
+    // em vez do RemoteIpAddress (que seria sempre o IP do próprio Caddy).
+    // Sem particionar, todos os clientes compartilhavam o mesmo balde de 20
+    // req/min, bastando uso normal de poucas pessoas pra todo mundo ser bloqueado.
+    options.AddPolicy("fixed", httpContext =>
     {
-        limiterOptions.PermitLimit = 20;
-        limiterOptions.Window = TimeSpan.FromMinutes(1);
-        limiterOptions.QueueLimit = 0;
+        var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].ToString();
+        var partitionKey = !string.IsNullOrWhiteSpace(forwardedFor)
+            ? forwardedFor.Split(',')[0].Trim()
+            : httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        });
     });
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
