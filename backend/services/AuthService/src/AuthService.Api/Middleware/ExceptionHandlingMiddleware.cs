@@ -35,6 +35,7 @@ public class ExceptionHandlingMiddleware
             ValidationException validationEx => (HttpStatusCode.BadRequest, string.Join("; ", validationEx.Errors.Select(e => e.ErrorMessage))),
             EmailAlreadyInUseException => (HttpStatusCode.Conflict, exception.Message),
             InvalidCredentialsException => (HttpStatusCode.Unauthorized, exception.Message),
+            AccountPendingApprovalException => (HttpStatusCode.Forbidden, exception.Message),
             InvalidRefreshTokenException => (HttpStatusCode.Unauthorized, exception.Message),
             InvalidResetTokenException => (HttpStatusCode.BadRequest, exception.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro inesperado."),

@@ -19,6 +19,9 @@ public class UserRepository : IUserRepository
     public Task<User?> GetByEmailAsync(string email, CancellationToken ct = default) =>
         _context.Users.FirstOrDefaultAsync(u => u.Email == email.Trim().ToLowerInvariant(), ct);
 
+    public Task<User?> GetByApprovalTokenHashAsync(string approvalTokenHash, CancellationToken ct = default) =>
+        _context.Users.FirstOrDefaultAsync(u => u.ApprovalTokenHash == approvalTokenHash, ct);
+
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken ct = default) =>
         _context.Users.AnyAsync(u => u.Email == email.Trim().ToLowerInvariant(), ct);
 

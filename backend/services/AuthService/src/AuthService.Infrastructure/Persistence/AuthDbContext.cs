@@ -23,6 +23,9 @@ public class AuthDbContext : DbContext
             builder.HasIndex(u => u.Email).IsUnique();
             builder.Property(u => u.PasswordHash).IsRequired();
             builder.Property(u => u.Name).IsRequired().HasMaxLength(200);
+            builder.Property(u => u.IsApproved).IsRequired().HasDefaultValue(false);
+            builder.Property(u => u.ApprovalTokenHash);
+            builder.HasIndex(u => u.ApprovalTokenHash).IsUnique();
         });
 
         modelBuilder.Entity<RefreshToken>(builder =>

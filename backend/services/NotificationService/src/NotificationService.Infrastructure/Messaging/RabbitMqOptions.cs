@@ -11,4 +11,5 @@ public class RabbitMqOptions
     public string ExchangeName { get; set; } = "apprateio.events";
     public string PasswordResetQueueName { get; set; } = "notification-service.password-reset-requested";
     public string ParticipantInvitedQueueName { get; set; } = "notification-service.participant-invited";
+    public string AdminApprovalRequestedQueueName { get; set; } = "notification-service.admin-approval-requested";
 }

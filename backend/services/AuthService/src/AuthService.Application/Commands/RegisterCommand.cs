@@ -47,8 +47,15 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthResul
         var passwordHash = _passwordHasher.Hash(request.Password);
         var user = new User(request.Email, passwordHash, request.Name);
 
+        var approvalTokenPlainText = _tokenGenerator.GenerateRefreshTokenPlainText();
+        user.SetApprovalToken(_tokenGenerator.Hash(approvalTokenPlainText));
+
         await _userRepository.AddAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
+
+        await _eventPublisher.PublishAdminApprovalRequestedAsync(
+            new AdminApprovalRequestedEvent(user.Id, user.Name, user.Email, approvalTokenPlainText),
+            cancellationToken);
 
         var accessToken = _tokenGenerator.GenerateAccessToken(user.Id, user.Email, user.Name);
         var refreshTokenPlainText = _tokenGenerator.GenerateRefreshTokenPlainText();

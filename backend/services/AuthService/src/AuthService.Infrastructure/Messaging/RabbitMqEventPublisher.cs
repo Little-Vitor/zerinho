@@ -41,6 +41,12 @@ public class RabbitMqEventPublisher : IIntegrationEventPublisher, IDisposable
         return Task.CompletedTask;
     }
 
+    public Task PublishAdminApprovalRequestedAsync(AdminApprovalRequestedEvent @event, CancellationToken ct = default)
+    {
+        Publish("auth.admin-approval-requested", @event);
+        return Task.CompletedTask;
+    }
+
     private void Publish<T>(string routingKey, T payload)
     {
         var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));

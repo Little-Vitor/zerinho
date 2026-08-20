@@ -1,22 +1,20 @@
 import { useState } from "react";
 import { Alert, Button, Link, Stack, TextField } from "@mui/material";
-import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { useRegisterMutation } from "../hooks/useAuthMutations";
-import { useAuth } from "../hooks/AuthContext";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 
 const PASSWORD_HELPER_TEXT = "Mínimo 8 caracteres, com letra maiúscula, minúscula e número.";
 
 export function RegisterPage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { setSession } = useAuth();
   const registerMutation = useRegisterMutation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [registered, setRegistered] = useState(false);
 
   const redirectTo = searchParams.get("redirect") || "/";
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
@@ -29,13 +27,27 @@ export function RegisterPage() {
     registerMutation.mutate(
       { name, email, password },
       {
-        onSuccess: (result) => {
-          setSession(result);
-          navigate(redirectTo);
+        onSuccess: () => {
+          setRegistered(true);
         },
       },
     );
   };
+
+  if (registered) {
+    return (
+      <AuthLayout title="Criar conta" subtitle="Organize as despesas do seu próximo evento">
+        <Stack spacing={2}>
+          <Alert severity="success">
+            Cadastro recebido! Aguarde a liberação do sistema, você será avisado por e-mail.
+          </Alert>
+          <Link component={RouterLink} to="/login" variant="body2" sx={{ alignSelf: "center" }}>
+            Voltar para o login
+          </Link>
+        </Stack>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Criar conta" subtitle="Organize as despesas do seu próximo evento">

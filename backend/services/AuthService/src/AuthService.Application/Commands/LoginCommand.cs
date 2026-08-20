@@ -13,6 +13,12 @@ public class InvalidCredentialsException : Exception
     public InvalidCredentialsException() : base("E-mail ou senha inválidos.") { }
 }
 
+public class AccountPendingApprovalException : Exception
+{
+    public AccountPendingApprovalException()
+        : base("Seu cadastro ainda está aguardando liberação. Você será avisado por e-mail quando puder acessar.") { }
+}
+
 public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
 {
     private readonly IUserRepository _userRepository;
@@ -42,6 +48,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
         if (!_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             throw new InvalidCredentialsException();
+        }
+
+        if (!user.IsApproved)
+        {
+            throw new AccountPendingApprovalException();
         }
 
         var accessToken = _tokenGenerator.GenerateAccessToken(user.Id, user.Email, user.Name);

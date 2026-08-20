@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { Alert, Button, Link, Stack, TextField } from "@mui/material";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
@@ -15,6 +16,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
 
   const redirectTo = searchParams.get("redirect") || "/";
+  const isPendingApproval = isAxiosError(loginMutation.error) && loginMutation.error.response?.status === 403;
 
   const handleSubmit = (event: { preventDefault: () => void }) => {
     event.preventDefault();
@@ -32,7 +34,11 @@ export function LoginPage() {
   return (
     <AuthLayout title="Entrar" subtitle="Acesse seus eventos e despesas compartilhadas">
       <Stack component="form" spacing={2} onSubmit={handleSubmit}>
-        {loginMutation.isError && <Alert severity="error">{getErrorMessage(loginMutation.error)}</Alert>}
+        {loginMutation.isError && (
+          <Alert severity={isPendingApproval ? "warning" : "error"}>
+            {getErrorMessage(loginMutation.error)}
+          </Alert>
+        )}
         <TextField
           label="E-mail"
           type="email"

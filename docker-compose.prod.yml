@@ -192,7 +192,11 @@ services:
       Smtp__FromName: Zerinho
       # Reaproveita CORS_ALLOWED_ORIGIN em vez de fixar "https://" — assim o link do
       # e-mail usa o mesmo esquema (http ou https) que o frontend está servindo de fato.
+      # O Caddy também reverse-proxya /api/* para o mesmo domínio (ver Caddyfile.example),
+      # então esse mesmo valor serve para montar o link de aprovação (/api/auth/approve).
       Smtp__FrontendBaseUrl: ${CORS_ALLOWED_ORIGIN}
+      # E-mail que recebe a notificação de "novo cadastro aguardando liberação".
+      AdminNotification__Email: ${ADMIN_NOTIFICATION_EMAIL}
     depends_on:
       rabbitmq:
         condition: service_healthy
