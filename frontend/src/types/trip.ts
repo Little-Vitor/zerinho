@@ -33,6 +33,7 @@ export interface Invitation {
   email: string;
   status: string;
   expiresAt: string;
+  token: string;
 }
 
 export interface RecentInvitee {

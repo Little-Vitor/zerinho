@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Avatar,
+  Box,
   Button,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   MenuItem,
   Radio,
   RadioGroup,
@@ -15,9 +19,19 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import CloseIcon from "@mui/icons-material/Close";
 import type { Participant } from "../../../types/trip";
 import type { Expense } from "../../../types/expense";
-import { useCategories, useCreateExpense, useUpdateExpense } from "../hooks/useExpensesQueries";
+import {
+  useAttachments,
+  useCategories,
+  useCreateExpense,
+  useUpdateExpense,
+  useUploadAttachment,
+} from "../hooks/useExpensesQueries";
+import { uploadAttachment as uploadAttachmentDirect } from "../api/expensesApi";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 import { useUserNames } from "../../users/hooks/useUserNames";
 
@@ -39,6 +53,9 @@ export function ExpenseFormDialog({
   const createExpense = useCreateExpense(tripId);
   const updateExpense = useUpdateExpense(tripId, expense?.id ?? "");
   const mutation = expense ? updateExpense : createExpense;
+  const { data: attachments } = useAttachments(expense?.id ?? "");
+  const uploadAttachment = useUploadAttachment(expense?.id ?? "");
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -49,6 +66,7 @@ export function ExpenseFormDialog({
   const [paidBy, setPaidBy] = useState("");
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([]);
   const [restrictEditToCreator, setRestrictEditToCreator] = useState(false);
+  const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,7 +79,20 @@ export function ExpenseFormDialog({
     setPaidBy(expense?.paidBy ?? participants[0]?.userId ?? "");
     setSelectedParticipants(expense ? expense.participants.map((p) => p.userId) : participants.map((p) => p.userId));
     setRestrictEditToCreator(expense?.restrictEditToCreator ?? false);
+    setPendingAttachments([]);
   }, [open, expense, participants]);
+
+  const handleAttachmentFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
+
+    if (expense && !expense.pendingSync) {
+      files.forEach((file) => uploadAttachment.mutate(file));
+    } else {
+      setPendingAttachments((prev) => [...prev, ...files]);
+    }
+    event.target.value = "";
+  };
 
   const toggleParticipant = (userId: string) => {
     setSelectedParticipants((prev) =>
@@ -88,7 +119,21 @@ export function ExpenseFormDialog({
         participantUserIds: selectedParticipants,
         restrictEditToCreator,
       },
-      { onSuccess: handleClose },
+      {
+        onSuccess: async (createdExpense) => {
+          if (!expense && pendingAttachments.length > 0 && !createdExpense.pendingSync) {
+            for (const file of pendingAttachments) {
+              try {
+                await uploadAttachmentDirect(createdExpense.id, file);
+              } catch {
+                // A despesa já foi criada — se algum anexo falhar, o usuário pode
+                // adicioná-lo de novo depois pela edição da despesa.
+              }
+            }
+          }
+          handleClose();
+        },
+      },
     );
   };
 
@@ -179,6 +224,68 @@ export function ExpenseFormDialog({
               }
               label="Somente quem criou esta despesa pode editá-la"
             />
+
+            <Stack spacing={1}>
+              <Typography variant="subtitle2" color="text.secondary">
+                Comprovantes
+              </Typography>
+              {uploadAttachment.isError && (
+                <Alert severity="error">{getErrorMessage(uploadAttachment.error)}</Alert>
+              )}
+              <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
+                {attachments?.map((attachment) => (
+                  <Chip
+                    key={attachment.id}
+                    component="a"
+                    href={attachment.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    clickable
+                    avatar={
+                      attachment.contentType === "application/pdf" ? (
+                        <Avatar>
+                          <PictureAsPdfIcon fontSize="small" />
+                        </Avatar>
+                      ) : (
+                        <Avatar src={attachment.fileUrl} variant="circular" />
+                      )
+                    }
+                    label={attachment.fileName}
+                  />
+                ))}
+                {pendingAttachments.map((file, index) => (
+                  <Chip
+                    key={`${file.name}-${index}`}
+                    icon={<AttachFileIcon />}
+                    label={file.name}
+                    onDelete={() =>
+                      setPendingAttachments((prev) => prev.filter((_, i) => i !== index))
+                    }
+                    deleteIcon={<CloseIcon />}
+                    variant="outlined"
+                  />
+                ))}
+              </Stack>
+              <Box>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<AttachFileIcon />}
+                  onClick={() => attachmentInputRef.current?.click()}
+                  disabled={uploadAttachment.isPending}
+                >
+                  Adicionar comprovante
+                </Button>
+                <input
+                  ref={attachmentInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  multiple
+                  hidden
+                  onChange={handleAttachmentFilesSelected}
+                />
+              </Box>
+            </Stack>
           </Stack>
         </DialogContent>
         <DialogActions>

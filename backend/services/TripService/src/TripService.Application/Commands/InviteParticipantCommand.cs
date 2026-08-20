@@ -77,6 +77,6 @@ public class InviteParticipantCommandHandler : IRequestHandler<InviteParticipant
             await _notificationRepository.SaveChangesAsync(cancellationToken);
         }
 
-        return new InvitationDto(invitation.Id, invitation.Email, invitation.Status.ToString(), invitation.ExpiresAt);
+        return new InvitationDto(invitation.Id, invitation.Email, invitation.Status.ToString(), invitation.ExpiresAt, invitation.Token);
     }
 }
