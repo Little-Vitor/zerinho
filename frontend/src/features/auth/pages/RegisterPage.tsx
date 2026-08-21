@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Button, Link, Stack, TextField } from "@mui/material";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
+import { PasswordField } from "../components/PasswordField";
 import { useRegisterMutation } from "../hooks/useAuthMutations";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 
@@ -76,18 +77,16 @@ export function RegisterPage() {
           required
           fullWidth
         />
-        <TextField
+        <PasswordField
           label="Senha"
-          type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           fullWidth
           helperText={PASSWORD_HELPER_TEXT}
         />
-        <TextField
+        <PasswordField
           label="Confirmar senha"
-          type="password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required

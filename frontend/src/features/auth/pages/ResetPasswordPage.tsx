@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Button, Link, Stack, TextField } from "@mui/material";
+import { Alert, Button, Link, Stack } from "@mui/material";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
+import { PasswordField } from "../components/PasswordField";
 import { useResetPasswordMutation } from "../hooks/useAuthMutations";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 
@@ -41,9 +42,8 @@ export function ResetPasswordPage() {
           {resetPasswordMutation.isError && (
             <Alert severity="error">{getErrorMessage(resetPasswordMutation.error)}</Alert>
           )}
-          <TextField
+          <PasswordField
             label="Nova senha"
-            type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required

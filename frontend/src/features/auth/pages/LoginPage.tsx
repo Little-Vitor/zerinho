@@ -3,6 +3,7 @@ import { isAxiosError } from "axios";
 import { Alert, Button, Link, Stack, TextField } from "@mui/material";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
+import { PasswordField } from "../components/PasswordField";
 import { useLoginMutation } from "../hooks/useAuthMutations";
 import { useAuth } from "../hooks/AuthContext";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
@@ -49,9 +50,8 @@ export function LoginPage() {
           autoFocus
           error={loginMutation.isError}
         />
-        <TextField
+        <PasswordField
           label="Senha"
-          type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
