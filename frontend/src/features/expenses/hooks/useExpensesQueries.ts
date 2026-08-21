@@ -68,6 +68,8 @@ export function useCreateExpense(tripId: string) {
       );
       if (!expense.pendingSync) {
         queryClient.invalidateQueries({ queryKey: expensesKeys.dashboard(tripId) });
+        queryClient.invalidateQueries({ queryKey: expensesKeys.settlements(tripId) });
+        queryClient.invalidateQueries({ queryKey: ["tripSettledStatus", tripId] });
       }
     },
   });
@@ -108,6 +110,8 @@ export function useUpdateExpense(tripId: string, expenseId: string) {
       queryClient.setQueryData(expensesKeys.detail(expenseId), expense);
       if (!expense.pendingSync) {
         queryClient.invalidateQueries({ queryKey: expensesKeys.dashboard(tripId) });
+        queryClient.invalidateQueries({ queryKey: expensesKeys.settlements(tripId) });
+        queryClient.invalidateQueries({ queryKey: ["tripSettledStatus", tripId] });
       }
     },
   });
@@ -131,6 +135,9 @@ export function useDeleteExpense(tripId: string) {
       queryClient.setQueryData<Expense[]>(expensesKeys.listByTrip(tripId), (old) =>
         old?.filter((e) => e.id !== expenseId),
       );
+      queryClient.invalidateQueries({ queryKey: expensesKeys.dashboard(tripId) });
+      queryClient.invalidateQueries({ queryKey: expensesKeys.settlements(tripId) });
+      queryClient.invalidateQueries({ queryKey: ["tripSettledStatus", tripId] });
     },
   });
 }
