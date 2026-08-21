@@ -24,4 +24,4 @@ public record TripSummaryDto(
     bool Archived,
     int ParticipantCount);
 
-public record InvitationDto(Guid Id, string Email, string Status, DateTime ExpiresAt, string Token);
+public record InvitationDto(Guid Id, string? Email, string Status, DateTime ExpiresAt, string Token);

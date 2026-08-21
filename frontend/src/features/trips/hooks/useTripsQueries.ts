@@ -65,7 +65,7 @@ export function useDeleteTrip() {
 export function useInviteParticipant(tripId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (email: string) => tripsApi.inviteParticipant(tripId, email),
+    mutationFn: (email?: string) => tripsApi.inviteParticipant(tripId, email),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: recentInviteesKey });
     },

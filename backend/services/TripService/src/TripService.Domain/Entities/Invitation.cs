@@ -4,7 +4,7 @@ public class Invitation
 {
     public Guid Id { get; private set; }
     public Guid TripId { get; private set; }
-    public string Email { get; private set; } = default!;
+    public string? Email { get; private set; }
     public string Token { get; private set; } = default!;
     public InvitationStatus Status { get; private set; }
     public Guid InvitedBy { get; private set; }
@@ -15,11 +15,11 @@ public class Invitation
 
     private Invitation() { }
 
-    public Invitation(Guid tripId, string email, string token, TimeSpan lifetime, Guid invitedBy)
+    public Invitation(Guid tripId, string? email, string token, TimeSpan lifetime, Guid invitedBy)
     {
         Id = Guid.NewGuid();
         TripId = tripId;
-        Email = email.Trim().ToLowerInvariant();
+        Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
         Token = token;
         Status = InvitationStatus.Pending;
         InvitedBy = invitedBy;

@@ -54,6 +54,28 @@ public class AcceptInvitationCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ComConviteAbertoSemEmail_AdicionaParticipanteIndependenteDoEmail()
+    {
+        var tripId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var trip = new Trip("Viagem", null, null, null, "BRL", Guid.NewGuid());
+        var invitation = new Invitation(tripId, null, "token-aberto", TimeSpan.FromDays(7), Guid.NewGuid());
+
+        _invitationRepository.Setup(r => r.GetByTokenAsync("token-aberto", It.IsAny<CancellationToken>())).ReturnsAsync(invitation);
+        _tripRepository.Setup(r => r.GetByIdAsync(tripId, It.IsAny<CancellationToken>())).ReturnsAsync(trip);
+        _participantRepository.Setup(r => r.GetAsync(trip.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync((TripParticipant?)null);
+        _participantRepository.Setup(r => r.ListByTripAsync(trip.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<TripParticipant> { new(trip.Id, userId, TripRole.Member) });
+
+        var handler = CreateHandler();
+        var result = await handler.Handle(
+            new AcceptInvitationCommand(userId, "qualquer-usuario@example.com", "token-aberto"), CancellationToken.None);
+
+        result.Participants.Should().ContainSingle(p => p.UserId == userId);
+        invitation.Status.Should().Be(InvitationStatus.Accepted);
+    }
+
+    [Fact]
     public async Task Handle_ComTokenInexistente_LancaInvalidInvitationException()
     {
         _invitationRepository.Setup(r => r.GetByTokenAsync("invalido", It.IsAny<CancellationToken>())).ReturnsAsync((Invitation?)null);

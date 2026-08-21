@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Avatar,
   Box,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   Stack,
   TextField,
   Typography,
@@ -29,14 +31,30 @@ export function InviteParticipantDialog({
   onClose: () => void;
   tripId: string;
 }) {
-  const inviteParticipant = useInviteParticipant(tripId);
+  // Convite "aberto" (QR/link), gerado automaticamente ao abrir o diálogo — não exige e-mail.
+  const openInvite = useInviteParticipant(tripId);
+  // Convite por e-mail, disparado apenas quando o admin opcionalmente preenche e envia.
+  const emailInvite = useInviteParticipant(tripId);
+
   const { invitees, isLoading: isLoadingInvitees } = useRecentInvitees();
   const [email, setEmail] = useState("");
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const hasRequestedOpenInvite = useRef(false);
 
-  const acceptUrl = inviteParticipant.data
-    ? `${window.location.origin}/invitations/accept?token=${inviteParticipant.data.token}`
+  useEffect(() => {
+    if (open && !hasRequestedOpenInvite.current) {
+      hasRequestedOpenInvite.current = true;
+      openInvite.mutate(undefined);
+    }
+    if (!open) {
+      hasRequestedOpenInvite.current = false;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const acceptUrl = openInvite.data
+    ? `${window.location.origin}/invitations/accept?token=${openInvite.data.token}`
     : null;
 
   useEffect(() => {
@@ -48,16 +66,17 @@ export function InviteParticipantDialog({
   }, [acceptUrl]);
 
   const handleClose = () => {
-    inviteParticipant.reset();
+    openInvite.reset();
+    emailInvite.reset();
     setEmail("");
     setCopied(false);
     onClose();
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmitEmail = (event: React.FormEvent) => {
     event.preventDefault();
-    setCopied(false);
-    inviteParticipant.mutate(email);
+    if (!email.trim()) return;
+    emailInvite.mutate(email);
   };
 
   const handleCopy = async () => {
@@ -69,72 +88,96 @@ export function InviteParticipantDialog({
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle>Convidar participante</DialogTitle>
-      <form onSubmit={handleSubmit}>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            {inviteParticipant.isError && <Alert severity="error">{getErrorMessage(inviteParticipant.error)}</Alert>}
-
-            {acceptUrl ? (
-              <Stack spacing={2} sx={{ alignItems: "center", textAlign: "center" }}>
-                <Alert severity="success" sx={{ width: "100%" }}>
-                  Convite criado para {inviteParticipant.data?.email}.
-                </Alert>
-                <Typography variant="body2" color="text.secondary">
-                  Peça para a pessoa escanear este QR Code com a câmera do celular — ela vai direto para a
-                  tela de entrada no evento (também recebeu por e-mail).
-                </Typography>
-                {qrDataUrl && <Box component="img" src={qrDataUrl} alt="QR Code do convite" sx={{ width: 220, height: 220 }} />}
-                <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={handleCopy} fullWidth>
-                  {copied ? "Link copiado!" : "Copiar link do convite"}
-                </Button>
-              </Stack>
-            ) : (
-              <>
-                <TextField
-                  label="E-mail do convidado"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoFocus
-                  fullWidth
-                />
-
-                {!isLoadingInvitees && invitees.length > 0 && (
-                  <Stack spacing={1}>
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                      <HistoryIcon fontSize="small" color="disabled" />
-                      <Typography variant="caption" color="text.secondary">
-                        Convidados recentemente por você
-                      </Typography>
-                    </Stack>
-                    <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
-                      {invitees.map((invitee) => (
-                        <Chip
-                          key={invitee.email}
-                          avatar={<Avatar>{(invitee.name ?? invitee.email)[0]?.toUpperCase()}</Avatar>}
-                          label={invitee.name ?? invitee.email}
-                          onClick={() => setEmail(invitee.email)}
-                          variant={email === invitee.email ? "filled" : "outlined"}
-                          color={email === invitee.email ? "primary" : "default"}
-                        />
-                      ))}
-                    </Stack>
-                  </Stack>
-                )}
-              </>
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Fechar</Button>
-          {!acceptUrl && (
-            <Button type="submit" variant="contained" disabled={inviteParticipant.isPending}>
-              {inviteParticipant.isPending ? "Enviando..." : "Enviar convite"}
-            </Button>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          {openInvite.isError && (
+            <Alert severity="error">{getErrorMessage(openInvite.error)}</Alert>
           )}
-        </DialogActions>
-      </form>
+
+          {openInvite.isPending && (
+            <Stack spacing={1} sx={{ alignItems: "center", py: 2 }}>
+              <CircularProgress size={28} />
+              <Typography variant="body2" color="text.secondary">
+                Gerando convite...
+              </Typography>
+            </Stack>
+          )}
+
+          {acceptUrl && (
+            <Stack spacing={2} sx={{ alignItems: "center", textAlign: "center" }}>
+              <Typography variant="body2" color="text.secondary">
+                Peça para a pessoa escanear este QR Code com a câmera do celular, ou envie o link — ela vai
+                direto para a tela de entrada no evento.
+              </Typography>
+              {qrDataUrl && (
+                <Box component="img" src={qrDataUrl} alt="QR Code do convite" sx={{ width: 220, height: 220 }} />
+              )}
+              <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={handleCopy} fullWidth>
+                {copied ? "Link copiado!" : "Copiar link do convite"}
+              </Button>
+            </Stack>
+          )}
+
+          <Divider>ou envie por e-mail</Divider>
+
+          <form onSubmit={handleSubmitEmail}>
+            <Stack spacing={2}>
+              {emailInvite.isError && (
+                <Alert severity="error">{getErrorMessage(emailInvite.error)}</Alert>
+              )}
+
+              {emailInvite.isSuccess && (
+                <Alert severity="success">
+                  Convite também enviado por e-mail para {emailInvite.data?.email}.
+                </Alert>
+              )}
+
+              <TextField
+                label="E-mail do convidado"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                fullWidth
+              />
+
+              {!isLoadingInvitees && invitees.length > 0 && (
+                <Stack spacing={1}>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                    <HistoryIcon fontSize="small" color="disabled" />
+                    <Typography variant="caption" color="text.secondary">
+                      Convidados recentemente por você
+                    </Typography>
+                  </Stack>
+                  <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
+                    {invitees.map((invitee) => (
+                      <Chip
+                        key={invitee.email}
+                        avatar={<Avatar>{(invitee.name ?? invitee.email)[0]?.toUpperCase()}</Avatar>}
+                        label={invitee.name ?? invitee.email}
+                        onClick={() => setEmail(invitee.email)}
+                        variant={email === invitee.email ? "filled" : "outlined"}
+                        color={email === invitee.email ? "primary" : "default"}
+                      />
+                    ))}
+                  </Stack>
+                </Stack>
+              )}
+
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={emailInvite.isPending || !email.trim()}
+                fullWidth
+              >
+                {emailInvite.isPending ? "Enviando..." : "Enviar convite por e-mail"}
+              </Button>
+            </Stack>
+          </form>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={handleClose}>Fechar</Button>
+      </DialogActions>
     </Dialog>
   );
 }

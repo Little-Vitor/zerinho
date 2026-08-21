@@ -7,6 +7,6 @@ public class InviteParticipantCommandValidator : AbstractValidator<InvitePartici
 {
     public InviteParticipantCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
     }
 }

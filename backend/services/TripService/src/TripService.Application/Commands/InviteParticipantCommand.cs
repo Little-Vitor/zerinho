@@ -7,7 +7,7 @@ using TripService.Domain.Services;
 
 namespace TripService.Application.Commands;
 
-public record InviteParticipantCommand(Guid RequestingUserId, string RequestingUserEmail, string BearerToken, Guid TripId, string Email) : IRequest<InvitationDto>;
+public record InviteParticipantCommand(Guid RequestingUserId, string RequestingUserEmail, string BearerToken, Guid TripId, string? Email) : IRequest<InvitationDto>;
 
 public class InviteParticipantCommandHandler : IRequestHandler<InviteParticipantCommand, InvitationDto>
 {
@@ -50,31 +50,40 @@ public class InviteParticipantCommandHandler : IRequestHandler<InviteParticipant
             throw new NotTripAdminException();
         }
 
-        if (string.Equals(request.Email.Trim(), request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            throw new SelfInvitationException();
-        }
+        var hasEmail = !string.IsNullOrWhiteSpace(request.Email);
+        Guid? invitedUserId = null;
 
-        var existingParticipants = await _participantRepository.ListByTripAsync(trip.Id, cancellationToken);
-        var invitedUserId = await _userLookupService.FindUserIdByEmailAsync(request.Email, request.BearerToken, cancellationToken);
-        if (invitedUserId is Guid alreadyUserId && existingParticipants.Any(p => p.UserId == alreadyUserId))
+        if (hasEmail)
         {
-            throw new AlreadyParticipantException();
+            if (string.Equals(request.Email!.Trim(), request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new SelfInvitationException();
+            }
+
+            var existingParticipants = await _participantRepository.ListByTripAsync(trip.Id, cancellationToken);
+            invitedUserId = await _userLookupService.FindUserIdByEmailAsync(request.Email!, request.BearerToken, cancellationToken);
+            if (invitedUserId is Guid alreadyUserId && existingParticipants.Any(p => p.UserId == alreadyUserId))
+            {
+                throw new AlreadyParticipantException();
+            }
         }
 
         var invitation = new Invitation(trip.Id, request.Email, _tokenGenerator.Generate(), InvitationLifetime, request.RequestingUserId);
         await _invitationRepository.AddAsync(invitation, cancellationToken);
         await _invitationRepository.SaveChangesAsync(cancellationToken);
 
-        await _eventPublisher.PublishParticipantInvitedAsync(
-            new ParticipantInvitedEvent(trip.Id, trip.Name, invitation.Email, invitation.Token),
-            cancellationToken);
-
-        if (invitedUserId is Guid userId)
+        if (hasEmail)
         {
-            var notification = new Notification(userId, trip.Id, trip.Name, invitation.Token);
-            await _notificationRepository.AddAsync(notification, cancellationToken);
-            await _notificationRepository.SaveChangesAsync(cancellationToken);
+            await _eventPublisher.PublishParticipantInvitedAsync(
+                new ParticipantInvitedEvent(trip.Id, trip.Name, invitation.Email!, invitation.Token),
+                cancellationToken);
+
+            if (invitedUserId is Guid userId)
+            {
+                var notification = new Notification(userId, trip.Id, trip.Name, invitation.Token);
+                await _notificationRepository.AddAsync(notification, cancellationToken);
+                await _notificationRepository.SaveChangesAsync(cancellationToken);
+            }
         }
 
         return new InvitationDto(invitation.Id, invitation.Email, invitation.Status.ToString(), invitation.ExpiresAt, invitation.Token);

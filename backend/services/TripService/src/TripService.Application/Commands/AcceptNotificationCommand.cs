@@ -40,7 +40,9 @@ public class AcceptNotificationCommandHandler : IRequestHandler<AcceptNotificati
         var invitation = await _invitationRepository.GetByTokenAsync(notification.InvitationToken, cancellationToken)
             ?? throw new InvalidInvitationException();
 
-        if (!invitation.IsValid || !string.Equals(invitation.Email, request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+        var emailMismatch = !string.IsNullOrWhiteSpace(invitation.Email) &&
+            !string.Equals(invitation.Email, request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase);
+        if (!invitation.IsValid || emailMismatch)
         {
             throw new InvalidInvitationException();
         }

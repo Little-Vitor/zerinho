@@ -29,7 +29,8 @@ public class AcceptInvitationCommandHandler : IRequestHandler<AcceptInvitationCo
         var invitation = await _invitationRepository.GetByTokenAsync(request.Token, cancellationToken)
             ?? throw new InvalidInvitationException();
 
-        if (!string.Equals(invitation.Email, request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(invitation.Email) &&
+            !string.Equals(invitation.Email, request.RequestingUserEmail.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidInvitationException();
         }

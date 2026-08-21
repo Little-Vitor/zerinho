@@ -24,11 +24,12 @@ public class ListRecentInviteesQueryHandler : IRequestHandler<ListRecentInvitees
         var invitations = await _invitationRepository.ListRecentByInviterAsync(request.RequestingUserId, RawFetchWindow, cancellationToken);
 
         return invitations
+            .Where(i => !string.IsNullOrWhiteSpace(i.Email))
             .GroupBy(i => i.Email)
             .Select(g => g.OrderByDescending(i => i.CreatedAt).First())
             .OrderByDescending(i => i.CreatedAt)
             .Take(MaxResults)
-            .Select(i => new RecentInviteeDto(i.Email, i.CreatedAt))
+            .Select(i => new RecentInviteeDto(i.Email!, i.CreatedAt))
             .ToList();
     }
 }

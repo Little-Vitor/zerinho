@@ -38,7 +38,7 @@ public class TripDbContext : DbContext
         {
             builder.ToTable("invitations");
             builder.HasKey(i => i.Id);
-            builder.Property(i => i.Email).IsRequired().HasMaxLength(256);
+            builder.Property(i => i.Email).HasMaxLength(256);
             builder.Property(i => i.Token).IsRequired();
             builder.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
             builder.HasIndex(i => i.Token).IsUnique();

@@ -46,8 +46,10 @@ export async function uploadTripImage(tripId: string, file: File): Promise<Trip>
   return data;
 }
 
-export async function inviteParticipant(tripId: string, email: string): Promise<Invitation> {
-  const { data } = await tripApiClient.post<Invitation>(`/trips/${tripId}/invitations`, { email });
+export async function inviteParticipant(tripId: string, email?: string): Promise<Invitation> {
+  const { data } = await tripApiClient.post<Invitation>(`/trips/${tripId}/invitations`, {
+    email: email || null,
+  });
   return data;
 }
 

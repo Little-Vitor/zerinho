@@ -30,7 +30,7 @@ export interface TripSummary {
 
 export interface Invitation {
   id: string;
-  email: string;
+  email: string | null;
   status: string;
   expiresAt: string;
   token: string;

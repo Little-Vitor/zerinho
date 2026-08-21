@@ -21,7 +21,7 @@ public class TripsController : ControllerBase
 
     public record CreateTripRequest(string Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string Currency);
     public record UpdateTripRequest(string Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? CoverImageUrl, string Currency);
-    public record InviteParticipantRequest(string Email);
+    public record InviteParticipantRequest(string? Email);
     public record AcceptInvitationRequest(string Token);
 
     [HttpGet]
