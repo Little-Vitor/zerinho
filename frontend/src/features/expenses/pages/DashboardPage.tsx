@@ -14,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import BalanceIcon from "@mui/icons-material/Balance";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { useTrip } from "../../trips/hooks/useTripsQueries";
@@ -21,6 +22,7 @@ import { useTripDashboard } from "../hooks/useExpensesQueries";
 import { formatDateOnly } from "../../../shared/utils/formatDate";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
 import { useUserNames } from "../../users/hooks/useUserNames";
+import { useAuth } from "../../auth/hooks/AuthContext";
 
 function formatCurrency(amount: number, currency: string) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(amount);
@@ -44,9 +46,13 @@ function StatCard({ label, value }: { label: string; value: string }) {
 export function DashboardPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { data: trip } = useTrip(tripId);
   const { data: dashboard, isLoading } = useTripDashboard(tripId ?? "");
   const { getName, getAvatarUrl } = useUserNames(dashboard?.rankingByPaid.map((p) => p.userId) ?? []);
+
+  const myTotals = dashboard?.totalByParticipant.find((p) => p.userId === user?.userId);
+  const myBalance = myTotals ? myTotals.totalPaid - myTotals.totalOwed : 0;
 
   if (!tripId || !trip) {
     return (
@@ -81,9 +87,71 @@ export function DashboardPage() {
 
         {dashboard && (
           <Stack spacing={3}>
+            {myTotals && (
+              <Card variant="outlined">
+                <CardContent>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                    Seu resumo
+                  </Typography>
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 6, sm: 3 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Você gastou
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {formatCurrency(myTotals.totalOwed, currency)}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 3 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Você pagou
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {formatCurrency(myTotals.totalPaid, currency)}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 3 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Total do evento
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {formatCurrency(dashboard.totalAmount, currency)}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 3 }}>
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                        <BalanceIcon
+                          fontSize="small"
+                          color={myBalance > 0 ? "success" : myBalance < 0 ? "error" : "action"}
+                        />
+                        <Typography variant="body2" color="text.secondary">
+                          Seu saldo
+                        </Typography>
+                      </Stack>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 700,
+                          color:
+                            myBalance > 0 ? "success.main" : myBalance < 0 ? "error.main" : "text.primary",
+                        }}
+                      >
+                        {myBalance === 0 ? "Quitado" : formatCurrency(Math.abs(myBalance), currency)}
+                      </Typography>
+                      {myBalance !== 0 && (
+                        <Typography variant="caption" color="text.secondary">
+                          {myBalance > 0 ? "a receber" : "a pagar"}
+                        </Typography>
+                      )}
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+            )}
+
             <Grid container spacing={2}>
               <Grid size={{ xs: 6 }}>
-                <StatCard label="Total gasto" value={formatCurrency(dashboard.totalAmount, currency)} />
+                <StatCard label="Total gasto por todos" value={formatCurrency(dashboard.totalAmount, currency)} />
               </Grid>
               <Grid size={{ xs: 6 }}>
                 <StatCard label="Média por participante" value={formatCurrency(dashboard.averagePerParticipant, currency)} />
