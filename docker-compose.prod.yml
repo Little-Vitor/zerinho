@@ -135,6 +135,10 @@ services:
       RabbitMq__ExchangeName: apprateio.events
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
       FileStorage__PublicBaseUrl: ${TRIP_IMAGE_PUBLIC_BASE_URL}
+      # Chamada interna ao UserService (usada para achar o usuário convidado por e-mail
+      # e gerar a notificação in-app) — nome resolvido pelo DNS interno do Docker, nunca
+      # "localhost" (ver Etapa 17 do guia: dentro do container não existe localhost do host).
+      UserService__BaseUrl: http://user-service:8080
     volumes:
       - trip_uploads:/app/uploads
     depends_on:
