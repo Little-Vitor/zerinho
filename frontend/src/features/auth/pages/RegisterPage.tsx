@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, Button, Link, Stack, TextField } from "@mui/material";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { useRegisterMutation } from "../hooks/useAuthMutations";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
+import { suggestEmailCorrection } from "../../../shared/utils/emailDomainSuggestion";
 
 const PASSWORD_HELPER_TEXT = "Mínimo 8 caracteres, com letra maiúscula, minúscula e número.";
 
@@ -19,6 +20,7 @@ export function RegisterPage() {
 
   const redirectTo = searchParams.get("redirect") || "/";
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
+  const emailSuggestion = useMemo(() => suggestEmailCorrection(email), [email]);
 
   const handleSubmit = (event: { preventDefault: () => void }) => {
     event.preventDefault();
@@ -77,6 +79,19 @@ export function RegisterPage() {
           required
           fullWidth
         />
+        {emailSuggestion && (
+          <Alert
+            severity="info"
+            sx={{ py: 0 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => setEmail(emailSuggestion)}>
+                Usar
+              </Button>
+            }
+          >
+            Você quis dizer <strong>{emailSuggestion}</strong>?
+          </Alert>
+        )}
         <PasswordField
           label="Senha"
           value={password}
