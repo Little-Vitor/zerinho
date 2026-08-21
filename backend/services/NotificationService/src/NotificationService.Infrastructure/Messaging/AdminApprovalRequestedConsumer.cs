@@ -69,7 +69,7 @@ public class AdminApprovalRequestedConsumer : BackgroundService
                 {
                     var name = WebUtility.HtmlEncode(payload.Name);
                     var email = WebUtility.HtmlEncode(payload.Email);
-                    var link = $"{_smtpOptions.FrontendBaseUrl}/api/auth/approve?token={payload.PlainToken}";
+                    var link = $"{_smtpOptions.FrontendBaseUrl}/api/auth/approve?token={Uri.EscapeDataString(payload.PlainToken)}";
                     var html = $"""
                         <p>Novo cadastro aguardando liberação no Zerinho.</p>
                         <p><strong>Nome:</strong> {name}</p>

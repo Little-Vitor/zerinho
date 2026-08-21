@@ -63,7 +63,7 @@ public class PasswordResetRequestedConsumer : BackgroundService
 
                 if (payload is not null)
                 {
-                    var link = $"{_smtpOptions.FrontendBaseUrl}/reset-password?token={payload.ResetToken}";
+                    var link = $"{_smtpOptions.FrontendBaseUrl}/reset-password?token={Uri.EscapeDataString(payload.ResetToken)}";
                     var html = $"""
                         <p>Olá, {payload.Name}!</p>
                         <p>Recebemos uma solicitação para redefinir sua senha no Zerinho.</p>
