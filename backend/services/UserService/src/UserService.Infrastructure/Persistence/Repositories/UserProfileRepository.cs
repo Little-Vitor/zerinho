@@ -45,6 +45,8 @@ public class UserProfileRepository : IUserProfileRepository
 
     public void Update(UserProfile profile) => _context.UserProfiles.Update(profile);
 
+    public void Remove(UserProfile profile) => _context.UserProfiles.Remove(profile);
+
     public Task SaveChangesAsync(CancellationToken ct = default) =>
         _context.SaveChangesAsync(ct);
 }

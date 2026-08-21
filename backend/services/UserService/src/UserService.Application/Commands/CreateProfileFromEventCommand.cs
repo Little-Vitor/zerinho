@@ -22,6 +22,20 @@ public class CreateProfileFromEventCommandHandler : IRequestHandler<CreateProfil
             return;
         }
 
+        // Além do Id, verifica também por e-mail: se algum perfil com este e-mail já existir
+        // (nunca deve haver dois), é órfão de uma conta excluída direto em auth.users sem
+        // limpeza cross-service — o AuthService só permitiu este novo cadastro porque aquele
+        // e-mail já não pertence a nenhuma conta ativa, então o perfil antigo é substituído.
+        var existingByEmail = await _repository.GetByEmailAsync(request.Email, cancellationToken);
+        if (existingByEmail is not null)
+        {
+            _repository.Remove(existingByEmail);
+            // Salva a remoção antes de inserir o novo perfil — evita depender da ordem de
+            // execução do EF Core dentro de um único SaveChanges quando há um índice único
+            // de e-mail no banco (delete e insert precisam ficar em transações separadas).
+            await _repository.SaveChangesAsync(cancellationToken);
+        }
+
         var profile = new UserProfile(request.UserId, request.Email, request.Name);
         await _repository.AddAsync(profile, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);

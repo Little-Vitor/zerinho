@@ -11,5 +11,6 @@ public interface IUserProfileRepository
     Task<bool> ExistsAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(UserProfile profile, CancellationToken ct = default);
     void Update(UserProfile profile);
+    void Remove(UserProfile profile);
     Task SaveChangesAsync(CancellationToken ct = default);
 }
