@@ -24,7 +24,12 @@ public class GetUsersByEmailsQueryHandler : IRequestHandler<GetUsersByEmailsQuer
 
         var profiles = await _repository.GetByEmailsAsync(request.Emails, cancellationToken);
 
+        // GetByEmailsAsync já ordena por CreatedAt desc; em caso de e-mails duplicados
+        // (sobra de exclusão manual de conta sem limpeza cross-service), mantém o perfil
+        // mais recente por e-mail.
         return profiles
+            .GroupBy(p => p.Email.Trim().ToLowerInvariant())
+            .Select(g => g.First())
             .Select(p => new UserProfileDto(p.Id, p.Email, p.Name, p.AvatarUrl, p.PixKey))
             .ToList();
     }

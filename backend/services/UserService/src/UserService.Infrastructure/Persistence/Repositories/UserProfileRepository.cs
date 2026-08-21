@@ -20,12 +20,21 @@ public class UserProfileRepository : IUserProfileRepository
         _context.UserProfiles.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
 
     public Task<UserProfile?> GetByEmailAsync(string email, CancellationToken ct = default) =>
-        _context.UserProfiles.FirstOrDefaultAsync(p => p.Email.ToLower() == email.Trim().ToLowerInvariant(), ct);
+        // OrderByDescending(CreatedAt) é uma defesa contra e-mails duplicados que podem sobrar
+        // de uma exclusão manual direto no auth.users sem limpar users.user_profiles (banco
+        // separado) — nesse caso o perfil mais recente é o que corresponde à conta atual.
+        _context.UserProfiles
+            .Where(p => p.Email.ToLower() == email.Trim().ToLowerInvariant())
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefaultAsync(ct);
 
     public Task<List<UserProfile>> GetByEmailsAsync(IReadOnlyCollection<string> emails, CancellationToken ct = default)
     {
         var normalized = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
-        return _context.UserProfiles.Where(p => normalized.Contains(p.Email.ToLower())).ToListAsync(ct);
+        return _context.UserProfiles
+            .Where(p => normalized.Contains(p.Email.ToLower()))
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(ct);
     }
 
     public Task<bool> ExistsAsync(Guid id, CancellationToken ct = default) =>
