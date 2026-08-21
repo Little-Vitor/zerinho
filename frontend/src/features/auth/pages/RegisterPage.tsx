@@ -41,7 +41,12 @@ export function RegisterPage() {
           <Alert severity="success">
             Cadastro recebido! Aguarde a liberação do sistema, você será avisado por e-mail.
           </Alert>
-          <Link component={RouterLink} to="/login" variant="body2" sx={{ alignSelf: "center" }}>
+          <Link
+            component={RouterLink}
+            to={`/login${searchParams.get("redirect") ? `?redirect=${encodeURIComponent(redirectTo)}` : ""}`}
+            variant="body2"
+            sx={{ alignSelf: "center" }}
+          >
             Voltar para o login
           </Link>
         </Stack>
