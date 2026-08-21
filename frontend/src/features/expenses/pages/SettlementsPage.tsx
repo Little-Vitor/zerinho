@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   AppBar,
+  Avatar,
   Box,
   Button,
   Card,
@@ -41,7 +42,7 @@ export function SettlementsPage() {
   const confirmPayment = useConfirmSettlementPayment(tripId ?? "");
   const transfers = settlementsResult?.transfers ?? [];
   const pendingConfirmations = settlementsResult?.pendingConfirmations ?? [];
-  const { getName, getPixKey } = useUserNames([
+  const { getName, getPixKey, getAvatarUrl } = useUserNames([
     ...transfers.flatMap((s) => [s.fromUserId, s.toUserId]),
     ...pendingConfirmations.flatMap((p) => [p.fromUserId, p.toUserId]),
   ]);
@@ -93,10 +94,16 @@ export function SettlementsPage() {
                 <CardContent>
                   <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Avatar src={getAvatarUrl(settlement.fromUserId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                        {(isFromMe ? "Você" : getName(settlement.fromUserId))[0]?.toUpperCase()}
+                      </Avatar>
                       <Typography variant="body2">
                         {isFromMe ? "Você" : getName(settlement.fromUserId)}
                       </Typography>
                       <ArrowForwardIcon fontSize="small" color="action" />
+                      <Avatar src={getAvatarUrl(settlement.toUserId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                        {(settlement.toUserId === user?.userId ? "Você" : getName(settlement.toUserId))[0]?.toUpperCase()}
+                      </Avatar>
                       <Typography variant="body2">
                         {settlement.toUserId === user?.userId ? "Você" : getName(settlement.toUserId)}
                       </Typography>
@@ -136,8 +143,14 @@ export function SettlementsPage() {
                 <CardContent>
                   <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Avatar src={getAvatarUrl(payment.fromUserId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                        {(isPayer ? "Você" : getName(payment.fromUserId))[0]?.toUpperCase()}
+                      </Avatar>
                       <Typography variant="body2">{isPayer ? "Você" : getName(payment.fromUserId)}</Typography>
                       <ArrowForwardIcon fontSize="small" color="action" />
+                      <Avatar src={getAvatarUrl(payment.toUserId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                        {(isReceiver ? "Você" : getName(payment.toUserId))[0]?.toUpperCase()}
+                      </Avatar>
                       <Typography variant="body2">{isReceiver ? "Você" : getName(payment.toUserId)}</Typography>
                     </Stack>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>

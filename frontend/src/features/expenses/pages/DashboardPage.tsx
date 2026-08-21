@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import {
   AppBar,
+  Avatar,
   Box,
   Card,
   CardContent,
@@ -45,7 +46,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const { data: trip } = useTrip(tripId);
   const { data: dashboard, isLoading } = useTripDashboard(tripId ?? "");
-  const { getName } = useUserNames(dashboard?.rankingByPaid.map((p) => p.userId) ?? []);
+  const { getName, getAvatarUrl } = useUserNames(dashboard?.rankingByPaid.map((p) => p.userId) ?? []);
 
   if (!tripId || !trip) {
     return (
@@ -138,10 +139,15 @@ export function DashboardPage() {
                 </Typography>
                 <Stack spacing={1}>
                   {dashboard.rankingByPaid.map((p, index) => (
-                    <Stack key={p.userId} direction="row" sx={{ justifyContent: "space-between" }}>
-                      <Typography variant="body2">
-                        {index + 1}º — {getName(p.userId)}
-                      </Typography>
+                    <Stack key={p.userId} direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        <Avatar src={getAvatarUrl(p.userId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                          {getName(p.userId)[0]?.toUpperCase()}
+                        </Avatar>
+                        <Typography variant="body2">
+                          {index + 1}º — {getName(p.userId)}
+                        </Typography>
+                      </Stack>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {formatCurrency(p.totalPaid, currency)}
                       </Typography>

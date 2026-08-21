@@ -152,7 +152,11 @@ export function InviteParticipantDialog({
                     {invitees.map((invitee) => (
                       <Chip
                         key={invitee.email}
-                        avatar={<Avatar>{(invitee.name ?? invitee.email)[0]?.toUpperCase()}</Avatar>}
+                        avatar={
+                          <Avatar src={invitee.avatarUrl ?? undefined}>
+                            {(invitee.name ?? invitee.email)[0]?.toUpperCase()}
+                          </Avatar>
+                        }
                         label={invitee.name ?? invitee.email}
                         onClick={() => setEmail(invitee.email)}
                         variant={email === invitee.email ? "filled" : "outlined"}

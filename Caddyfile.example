@@ -54,6 +54,12 @@ http://{$DOMAIN} {
 		reverse_proxy trip-service:8080
 	}
 
+	# Foto de perfil do usuário (UserService) — mesma razão acima: precisa vir ANTES
+	# de /uploads* (ExpenseService).
+	handle /uploads/avatars* {
+		reverse_proxy user-service:8080
+	}
+
 	# Comprovantes de despesa enviados pelo ExpenseService
 	handle /uploads* {
 		reverse_proxy expense-service:8080

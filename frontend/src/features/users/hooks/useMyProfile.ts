@@ -16,3 +16,13 @@ export function useUpdateMyProfile() {
     },
   });
 }
+
+export function useUploadMyAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: usersApi.uploadMyAvatar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: myProfileKey });
+    },
+  });
+}

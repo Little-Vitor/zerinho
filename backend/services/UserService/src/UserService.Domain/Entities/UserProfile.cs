@@ -27,4 +27,10 @@ public class UserProfile
         PixKey = string.IsNullOrWhiteSpace(pixKey) ? null : pixKey.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void SetAvatarUrl(string avatarUrl)
+    {
+        AvatarUrl = avatarUrl;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

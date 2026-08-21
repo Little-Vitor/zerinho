@@ -87,7 +87,7 @@ export function TripDetailPage() {
   const deleteTrip = useDeleteTrip();
   const uploadImage = useUploadTripImage(tripId ?? "");
   const [inviteOpen, setInviteOpen] = useState(false);
-  const { getName } = useUserNames(trip?.participants.map((p) => p.userId) ?? []);
+  const { getName, getAvatarUrl } = useUserNames(trip?.participants.map((p) => p.userId) ?? []);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -270,7 +270,7 @@ export function TripDetailPage() {
                   }
                 >
                   <ListItemAvatar>
-                    <Avatar>
+                    <Avatar src={getAvatarUrl(participant.userId) ?? undefined}>
                       <PersonIcon />
                     </Avatar>
                   </ListItemAvatar>

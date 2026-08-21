@@ -17,6 +17,15 @@ export async function updateMyProfile(payload: UpdateMyProfilePayload): Promise<
   return data;
 }
 
+export async function uploadMyAvatar(file: File): Promise<UserProfile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await userApiClient.post<UserProfile>("/users/me/avatar", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
 export async function getUsersByIds(ids: string[]): Promise<UserProfile[]> {
   if (ids.length === 0) return [];
   const { data } = await userApiClient.get<UserProfile[]>("/users", {

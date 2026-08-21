@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Alert,
   AppBar,
+  Avatar,
   Box,
   Button,
   CircularProgress,
@@ -20,7 +21,8 @@ import {
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { useMyProfile, useUpdateMyProfile } from "../hooks/useMyProfile";
+import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
+import { useMyProfile, useUpdateMyProfile, useUploadMyAvatar } from "../hooks/useMyProfile";
 import { ThemeToggleButton } from "../../../shared/components/ThemeToggleButton";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage";
 import { validatePixKeyFormat } from "../../../shared/utils/pixKeyValidation";
@@ -64,6 +66,8 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const { data: profile, isLoading } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
+  const uploadAvatar = useUploadMyAvatar();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [pixKind, setPixKind] = useState<PixKeyKind>("email");
   const [pixValue, setPixValue] = useState("");
@@ -114,6 +118,13 @@ export function ProfilePage() {
     updateProfile.mutate({ name, avatarUrl: profile?.avatarUrl, pixKey: composedPixKey || null });
   };
 
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    uploadAvatar.mutate(file);
+    event.target.value = "";
+  };
+
   if (isLoading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
@@ -141,6 +152,37 @@ export function ProfilePage() {
           <Stack spacing={3}>
             {updateProfile.isSuccess && <Alert severity="success">Perfil atualizado.</Alert>}
             {updateProfile.isError && <Alert severity="error">{getErrorMessage(updateProfile.error)}</Alert>}
+            {uploadAvatar.isError && <Alert severity="error">{getErrorMessage(uploadAvatar.error)}</Alert>}
+
+            <Stack sx={{ alignItems: "center" }}>
+              <Box sx={{ position: "relative", width: 96, height: 96 }}>
+                <Avatar src={profile?.avatarUrl ?? undefined} sx={{ width: 96, height: 96, fontSize: 36 }}>
+                  {name ? name[0]?.toUpperCase() : profile?.email?.[0]?.toUpperCase()}
+                </Avatar>
+                <IconButton
+                  size="small"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadAvatar.isPending}
+                  sx={{
+                    position: "absolute",
+                    bottom: -4,
+                    right: -4,
+                    bgcolor: "primary.main",
+                    color: "primary.contrastText",
+                    "&:hover": { bgcolor: "primary.dark" },
+                  }}
+                >
+                  {uploadAvatar.isPending ? <CircularProgress size={16} color="inherit" /> : <PhotoCameraIcon fontSize="small" />}
+                </IconButton>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={handleAvatarChange}
+                />
+              </Box>
+            </Stack>
 
             <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} required fullWidth />
 

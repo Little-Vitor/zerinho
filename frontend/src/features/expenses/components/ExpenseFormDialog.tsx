@@ -49,7 +49,7 @@ export function ExpenseFormDialog({
   expense?: Expense;
 }) {
   const { data: categories } = useCategories(tripId);
-  const { getName } = useUserNames(participants.map((p) => p.userId));
+  const { getName, getAvatarUrl } = useUserNames(participants.map((p) => p.userId));
   const createExpense = useCreateExpense(tripId);
   const updateExpense = useUpdateExpense(tripId, expense?.id ?? "");
   const mutation = expense ? updateExpense : createExpense;
@@ -194,7 +194,19 @@ export function ExpenseFormDialog({
               </Typography>
               <RadioGroup value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
                 {participants.map((p) => (
-                  <FormControlLabel key={p.userId} value={p.userId} control={<Radio />} label={getName(p.userId)} />
+                  <FormControlLabel
+                    key={p.userId}
+                    value={p.userId}
+                    control={<Radio />}
+                    label={
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        <Avatar src={getAvatarUrl(p.userId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                          {getName(p.userId)[0]?.toUpperCase()}
+                        </Avatar>
+                        <Typography variant="body2">{getName(p.userId)}</Typography>
+                      </Stack>
+                    }
+                  />
                 ))}
               </RadioGroup>
             </Stack>
@@ -211,7 +223,14 @@ export function ExpenseFormDialog({
                       onChange={() => toggleParticipant(p.userId)}
                     />
                   }
-                  label={getName(p.userId)}
+                  label={
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Avatar src={getAvatarUrl(p.userId) ?? undefined} sx={{ width: 24, height: 24, fontSize: 12 }}>
+                        {getName(p.userId)[0]?.toUpperCase()}
+                      </Avatar>
+                      <Typography variant="body2">{getName(p.userId)}</Typography>
+                    </Stack>
+                  }
                 />
               ))}
             </Stack>

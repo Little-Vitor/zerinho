@@ -110,6 +110,9 @@ services:
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
       RabbitMq__ExchangeName: apprateio.events
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
+      FileStorage__PublicBaseUrl: ${USER_AVATAR_PUBLIC_BASE_URL}
+    volumes:
+      - user_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -210,5 +213,6 @@ volumes:
   rabbitmq_data:
   expense_uploads:
   trip_uploads:
+  user_uploads:
   caddy_data:
   caddy_config:

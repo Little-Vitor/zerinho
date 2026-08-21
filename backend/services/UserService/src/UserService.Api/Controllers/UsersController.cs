@@ -36,6 +36,16 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("me/avatar")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatar(IFormFile file, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        var result = await _mediator.Send(new UploadMyAvatarCommand(
+            User.GetUserId(), stream, file.FileName, file.ContentType, file.Length), ct);
+        return Ok(result);
+    }
+
     [HttpGet("by-email")]
     public async Task<IActionResult> GetByEmail([FromQuery] string email, CancellationToken ct)
     {

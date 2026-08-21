@@ -5,6 +5,7 @@ import { getUsersByEmails } from "../../users/api/usersApi";
 export interface RecentInviteeWithName {
   email: string;
   name: string | null;
+  avatarUrl: string | null;
 }
 
 /**
@@ -23,10 +24,12 @@ export function useRecentInvitees() {
   });
 
   const nameByEmail = new Map(profiles?.map((p) => [p.email.toLowerCase(), p.name]));
+  const avatarByEmail = new Map(profiles?.map((p) => [p.email.toLowerCase(), p.avatarUrl]));
 
   const invitees: RecentInviteeWithName[] = (recent ?? []).map((r) => ({
     email: r.email,
     name: nameByEmail.get(r.email.toLowerCase()) ?? null,
+    avatarUrl: avatarByEmail.get(r.email.toLowerCase()) ?? null,
   }));
 
   return { invitees, isLoading: isLoadingRecent || isLoadingProfiles };
