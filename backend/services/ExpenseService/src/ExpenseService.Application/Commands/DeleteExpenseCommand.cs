@@ -42,6 +42,11 @@ public class DeleteExpenseCommandHandler : IRequestHandler<DeleteExpenseCommand>
             throw new NotTripParticipantException();
         }
 
+        if (expense.RestrictEditToCreator && expense.CreatedBy != request.RequestingUserId)
+        {
+            throw new NotExpenseOwnerException();
+        }
+
         var existingParticipants = await _participantRepository.ListByExpenseAsync(expense.Id, cancellationToken);
 
         var oldDto = new ExpenseDto(
