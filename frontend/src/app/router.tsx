@@ -12,6 +12,7 @@ import { SettlementsPage } from "../features/expenses/pages/SettlementsPage";
 import { DashboardPage } from "../features/expenses/pages/DashboardPage";
 import { HistoryPage } from "../features/expenses/pages/HistoryPage";
 import { ProfilePage } from "../features/users/pages/ProfilePage";
+import { LandingPage } from "../features/landing/pages/LandingPage";
 
 const router = createBrowserRouter([
   {
@@ -71,6 +72,7 @@ const router = createBrowserRouter([
     ),
   },
   { path: "/invitations/accept", element: <AcceptInvitationPage /> },
+  { path: "/home", element: <LandingPage /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
